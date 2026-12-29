@@ -12,7 +12,7 @@ export async function POST(request: NextRequest) {
   if (!email || !password || password.length > 200) return NextResponse.json({ error: "البريد وكلمة المرور مطلوبان" }, { status: 400 });
 
   const sql = getDb();
-  const users = await sql`SELECT id, password_hash, status FROM app_users WHERE lower(email)=${email} LIMIT 1`;
+  const users = (await sql`SELECT id, password_hash, status FROM app_users WHERE lower(email)=${email} LIMIT 1`) as unknown as Array<{ id: string; password_hash: string; status: string }>;
   const user = users[0] as { id: string; password_hash: string; status: string } | undefined;
   let valid = false;
   if (user?.status === "active") {
