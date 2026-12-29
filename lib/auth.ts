@@ -10,7 +10,7 @@ export async function requireFarmAccess(farmId: string, allowedRoles?: string[])
   if (!token) return null;
   const tokenHash = createHash("sha256").update(token).digest("hex");
   const sql = getDb();
-  const rows = await sql`
+  const rows = (await sql`
     SELECT s.user_id, m.farm_id, m.role
     FROM app_sessions s
     JOIN app_users u ON u.id = s.user_id AND u.status = 'active'
@@ -19,7 +19,7 @@ export async function requireFarmAccess(farmId: string, allowedRoles?: string[])
       AND s.expires_at > now()
       AND m.farm_id = ${farmId}
     LIMIT 1
-  `;
+  `) as unknown as Array<{ user_id: string; farm_id: string; role: string }>;
   const row = rows[0] as { user_id: string; farm_id: string; role: string } | undefined;
   if (!row || (allowedRoles && !allowedRoles.includes(row.role))) return null;
   return { userId: row.user_id, farmId: row.farm_id, role: row.role } satisfies FarmAccess;
