@@ -23,7 +23,7 @@ export async function POST(request: NextRequest) {
   const sessionToken = randomBytes(32).toString("base64url");
   const tokenHash = createHash("sha256").update(sessionToken).digest("hex");
 
-  const created = await sql`
+  const created = (await sql`
     WITH lock_setup AS (
       SELECT pg_advisory_xact_lock(72419381)
     ), allowed AS (
@@ -45,7 +45,7 @@ export async function POST(request: NextRequest) {
     )
     SELECT new_user.id AS user_id, new_farm.id AS farm_id
     FROM new_user CROSS JOIN new_farm CROSS JOIN membership
-  `;
+  `) as unknown as Array<{ user_id: string; farm_id: string }>;
   if (!created[0]) return NextResponse.json({ error: "تم إعداد النظام بالفعل أو تعذر إنشاء الحساب الأول" }, { status: 409 });
 
   const row = created[0] as { user_id: string; farm_id: string };
