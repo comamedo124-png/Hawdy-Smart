@@ -7,12 +7,13 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   try {
     const sql = getDb();
-    const rows = await sql`SELECT current_database() AS database_name, now() AS checked_at`;
+    const result = await sql`SELECT current_database() AS database_name, now() AS checked_at`;
+    const row = (result as Array<Record<string, unknown>>)[0];
     return NextResponse.json({
       ok: true,
       service: "hawdy-smart-api",
-      database: rows[0]?.database_name ?? null,
-      checkedAt: rows[0]?.checked_at ?? null,
+      database: row?.database_name ?? null,
+      checkedAt: row?.checked_at ?? null,
     });
   } catch (error) {
     console.error("Health check failed", error);
