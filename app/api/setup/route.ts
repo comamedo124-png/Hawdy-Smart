@@ -14,7 +14,7 @@ export async function POST(request: NextRequest) {
   const location = typeof body?.location === "string" ? body.location.trim() : null;
 
   if (!fullName || fullName.length > 120 ||
-      !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) ||
+      !(email.indexOf("@") > 0 && email.lastIndexOf(".") > email.indexOf("@") + 1 && !email.includes(" ")) ||
       password.length < 12 || password.length > 200 ||
       !farmName || farmName.length > 160 ||
       (location && location.length > 200)) {
