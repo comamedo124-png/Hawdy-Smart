@@ -32,15 +32,15 @@ export async function POST(request: NextRequest) {
   const { createHash } = await import("node:crypto");
   const hash = createHash("sha256").update(token).digest("hex");
   const sql = getDb();
-  const users = await sql`SELECT user_id FROM app_sessions WHERE token_hash=${hash} AND expires_at > now()`;
+  const users = (await sql`SELECT user_id FROM app_sessions WHERE token_hash=${hash} AND expires_at > now()`) as unknown as Array<{ user_id: string }>;
   if (!users[0]) return NextResponse.json({ error: "انتهت الجلسة" }, { status: 401 });
   const userId = (users[0] as { user_id: string }).user_id;
-  const access = await sql`SELECT role FROM farm_memberships WHERE user_id=${userId} AND role IN ('owner','admin') LIMIT 1`;
+  const access = (await sql`SELECT role FROM farm_memberships WHERE user_id=${userId} AND role IN ('owner','admin') LIMIT 1`) as unknown as Array<{ role: string }>;
   if (!access[0]) return NextResponse.json({ error: "لا تملك صلاحية إنشاء مزرعة" }, { status: 403 });
   const location = typeof body.location === "string" ? body.location.trim() : null;
   const area = body.areaFeddan === "" || body.areaFeddan == null ? null : Number(body.areaFeddan);
   if (area !== null && (!Number.isFinite(area) || area < 0)) return NextResponse.json({ error: "المساحة غير صحيحة" }, { status: 400 });
-  const created = await sql`INSERT INTO farms (name, location, area_feddan) VALUES (${name}, ${location}, ${area}) RETURNING id, name, location, area_feddan, created_at`;
+  const created = (await sql`INSERT INTO farms (name, location, area_feddan) VALUES (${name}, ${location}, ${area}) RETURNING id, name, location, area_feddan, created_at`) as unknown as Array<{ id: string; name: string; location: string | null; area_feddan: number | null; created_at: string }>;
   const farm = created[0] as { id: string };
   await sql`INSERT INTO farm_memberships (farm_id, user_id, role) VALUES (${farm.id}, ${userId}, 'owner')`;
   return NextResponse.json({ data: created[0] }, { status: 201 });
