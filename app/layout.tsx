@@ -1,0 +1,4 @@
+import type { Metadata } from 'next';
+import './globals.css';
+export const metadata: Metadata = { title: 'حوضي الذكي | إدارة المزارع السمكية', description: 'منصة ذكية لإدارة وتشغيل المزارع السمكية ومتابعة الأحواض والإنتاج والتكاليف.' };
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) { return <html lang="ar" dir="rtl"><body>{children}</body></html>; }
