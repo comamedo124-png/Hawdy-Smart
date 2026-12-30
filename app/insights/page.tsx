@@ -37,7 +37,7 @@ export default function InsightsPage(){
  const alerts=(s?.water||[]).flatMap(w=>{
   const out=[];
   if(w.dissolved_oxygen_mg_l!=null&&Number(w.dissolved_oxygen_mg_l)<4)out.push({id:String(w.id)+"o",pond:String(w.pond_name||"الحوض"),text:"الأكسجين الذائب أقل من 4 mg/L",date:w.measured_at});
-  if(w.ph!=null&&(Number(w.ph)<6.5||Number(w.ph)>9))out.push({id:String(w.id)+"p",pond:w.pond_name,text:"قيمة pH خارج نطاق المراجعة 6.5–9",date:w.measured_at});
+  if(w.ph!=null&&(Number(w.ph)<6.5||Number(w.ph)>9))out.push({id:String(w.id)+"p",pond:String(w.pond_name||"الحوض"),text:"قيمة pH خارج نطاق المراجعة 6.5–9",date:w.measured_at});
   return out;
  });
  const low=(s?.inventory||[]).filter(x=>Number(x.quantity)<=Number(x.reorder_level));
