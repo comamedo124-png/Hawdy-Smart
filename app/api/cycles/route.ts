@@ -5,6 +5,10 @@ import { requireFarmAccess } from "@/lib/auth";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+function firstRow<T>(rows: unknown): T | undefined {
+  return Array.isArray(rows) ? firstRow(rows) as T | undefined : undefined;
+}
+
 const validDate = (value: unknown): value is string =>
   typeof value === "string" && /^\\d{4}-\\d{2}-\\d{2}$/.test(value) &&
   !Number.isNaN(Date.parse(value + "T00:00:00Z"));
@@ -74,8 +78,8 @@ export async function POST(request: NextRequest) {
     RETURNING id, pond_id, name, species, stocking_date, expected_harvest_date,
       initial_fish_count, initial_avg_weight_g, status, notes, created_at
   `;
-  if (!rows[0]) return NextResponse.json({ error: "الحوض غير موجود أو غير نشط في هذه المزرعة" }, { status: 404 });
-  return NextResponse.json({ data: rows[0] }, { status: 201 });
+  if (!firstRow(rows)) return NextResponse.json({ error: "الحوض غير موجود أو غير نشط في هذه المزرعة" }, { status: 404 });
+  return NextResponse.json({ data: firstRow(rows) }, { status: 201 });
 }
 
 export async function PATCH(request: NextRequest) {
@@ -101,6 +105,6 @@ export async function PATCH(request: NextRequest) {
       c.expected_harvest_date, c.initial_fish_count, c.initial_avg_weight_g,
       c.status, c.notes, c.updated_at
   `;
-  if (!rows[0]) return NextResponse.json({ error: "الدورة غير موجودة في هذه المزرعة" }, { status: 404 });
-  return NextResponse.json({ data: rows[0] });
+  if (!firstRow(rows)) return NextResponse.json({ error: "الدورة غير موجودة في هذه المزرعة" }, { status: 404 });
+  return NextResponse.json({ data: firstRow(rows) });
 }
