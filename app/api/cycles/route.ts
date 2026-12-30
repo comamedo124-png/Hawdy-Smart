@@ -10,9 +10,11 @@ function firstRow<T>(rows: unknown): T | undefined {
   return rows[0] as T | undefined;
 }
 
-const validDate = (value: unknown): value is string =>
-  typeof value === "string" && /^\\d{4}-\\d{2}-\\d{2}$/.test(value) &&
-  !Number.isNaN(Date.parse(value + "T00:00:00Z"));
+const validDate = (value: unknown): value is string => {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const parsed = new Date(value + "T00:00:00Z");
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+};
 const validStatus = (value: unknown): value is "active" | "completed" | "cancelled" =>
   value === "active" || value === "completed" || value === "cancelled";
 
