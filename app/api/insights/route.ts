@@ -5,6 +5,11 @@ import { requireFarmAccess } from "@/lib/auth";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+function firstRow<T>(rows: unknown): T | undefined {
+  if (!Array.isArray(rows)) return undefined;
+  return rows[0] as T | undefined;
+}
+
 export async function GET(request: NextRequest) {
   const farmId = request.nextUrl.searchParams.get("farmId") || "";
   if (!farmId) return NextResponse.json({ error: "farmId مطلوب" }, { status: 400 });
@@ -42,10 +47,10 @@ export async function GET(request: NextRequest) {
       FROM expenses WHERE farm_id=${farmId} ORDER BY expense_date DESC,created_at DESC LIMIT 8`
   ]);
   return NextResponse.json({data:{
-    cycles:cycles[0]||{active_cycles:0,stocked_fish:0},
-    feed:feed[0]||{total_kg:0,estimated_cost_egp:0,entries:0},
-    mortality:mortality[0]||{fish_count:0,entries:0},
-    water,finance:finance[0]||{sales_egp:0,expenses_egp:0},
+    cycles:firstRow(cycles)||{active_cycles:0,stocked_fish:0},
+    feed:firstRow(feed)||{total_kg:0,estimated_cost_egp:0,entries:0},
+    mortality:firstRow(mortality)||{fish_count:0,entries:0},
+    water,finance:firstRow(finance)||{sales_egp:0,expenses_egp:0},
     inventory,recentSales,recentExpenses
   }});
 }
