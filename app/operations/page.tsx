@@ -9,7 +9,7 @@ type Pond={id:string;name:string};
 type Cycle={id:string;name:string;pond_id:string;pond_name?:string;status:string};
 type Data={feed:any[];water:any[];mortality:any[]};
 type Kind="feed"|"water"|"mortality";
-const empty={cycleId:"",pondId:"",feedName:"",quantityKg:"",feedPercentage:"",unitCostEgp:"",temperatureC:"",dissolvedOxygenMgL:"",ph:"",ammoniaMgL:"",nitriteMgL:"",salinityPpt:"",fishCount:"",suspectedCause:"",measuredBy:"",notes:""};
+const empty={cycleId:"",pondId:"",feedName:"",quantityKg:"",feedPercentage:"",unitCostEgp:"",temperatureC:"",dissolvedOxygenMgL:"",ph:"",ammoniaMgL:"",nitriteMgL:"",salinityPpt:"",fishCount:"",weighedFishCount:"",weighedWeightKg:"",suspectedCause:"",measuredBy:"",notes:""};
 async function api<T>(url:string,options?:RequestInit):Promise<T>{
  const res=await fetch(url,{...options,headers:{"Content-Type":"application/json",...(options?.headers||{})},cache:"no-store"});
  const body=await res.json().catch(()=>({}));
@@ -55,7 +55,7 @@ export default function OperationsPage(){
   const payload:any={...form,farmId,type:kind};
   for(const key of optionalNumbers)payload[key]=form[key as keyof typeof form]===""?null:Number(form[key as keyof typeof form]);
   if(kind==="feed")payload.quantityKg=Number(form.quantityKg);
-  if(kind==="mortality")payload.fishCount=Number(form.fishCount);
+  if(kind==="mortality"){payload.fishCount=Number(form.fishCount);payload.weighedFishCount=form.weighedFishCount===""?null:Number(form.weighedFishCount);payload.weighedWeightKg=form.weighedWeightKg===""?null:Number(form.weighedWeightKg);}
   try{
    await api("/api/operations",{method:"POST",body:JSON.stringify(payload)});
    await refresh(farmId);setForm({...empty,pondId:ponds[0]?.id||"",cycleId:activeCycles[0]?.id||""});
@@ -103,7 +103,7 @@ export default function OperationsPage(){
       {kind==="mortality"&&<>
        <select required value={form.cycleId} onChange={e=>setForm({...form,cycleId:e.target.value})} className="rounded-xl border p-3 text-sm"><option value="">اختر دورة نشطة</option>{activeCycles.map(c=><option key={c.id} value={c.id}>{c.name} – {c.pond_name||ponds.find(p=>p.id===c.pond_id)?.name}</option>)}</select>
        <input required type="number" min="1" step="1" placeholder="عدد الأسماك النافقة" value={form.fishCount} onChange={e=>setForm({...form,fishCount:e.target.value})} className="rounded-xl border p-3 text-sm"/>
-       <input maxLength={200} placeholder="سبب محتمل (اختياري)" value={form.suspectedCause} onChange={e=>setForm({...form,suspectedCause:e.target.value})} className="rounded-xl border p-3 text-sm"/>
+       <input type="number" min="1" step="1" max={form.fishCount||undefined} placeholder="عدد الأسماك التي تم وزنها (اختياري)" value={form.weighedFishCount} onChange={e=>setForm({...form,weighedFishCount:e.target.value})} className="rounded-xl border p-3 text-sm"/><input type="number" min="0.001" step="0.001" placeholder="وزن العينة الإجمالي بالكيلو (اختياري)" value={form.weighedWeightKg} onChange={e=>setForm({...form,weighedWeightKg:e.target.value})} className="rounded-xl border p-3 text-sm"/><p className="text-xs leading-6 text-slate-500 sm:col-span-2">يمكنك ترك حقول الوزن فارغة. عند إدخالها، اكتب عدد الأسماك التي وزنتها ووزنها الإجمالي؛ سيُقدّر وزن النفوق الكلي من متوسط وزن العينة.</p><input maxLength={200} placeholder="سبب محتمل (اختياري)" value={form.suspectedCause} onChange={e=>setForm({...form,suspectedCause:e.target.value})} className="rounded-xl border p-3 text-sm"/>
       </>}
       <textarea rows={2} maxLength={1500} placeholder="ملاحظات" value={form.notes} onChange={e=>setForm({...form,notes:e.target.value})} className="rounded-xl border p-3 text-sm sm:col-span-2"/>
       <button disabled={busy||(kind!=="water"&&!activeCycles.length)||(kind==="water"&&!ponds.length)} className="rounded-xl bg-teal-700 px-4 py-3 text-sm font-black text-white disabled:opacity-50">{busy?"جارٍ الحفظ…":"حفظ السجل"}</button>
@@ -112,7 +112,7 @@ export default function OperationsPage(){
     <section className="grid gap-4 lg:grid-cols-3">
      <article className="rounded-2xl border bg-white p-4"><h3 className="mb-3 font-black">آخر سجلات الأعلاف</h3>{data.feed.length?data.feed.slice(0,12).map(x=><div key={x.id} className="border-b py-3 last:border-0"><div className="flex justify-between gap-2 text-sm font-bold"><span>{x.feed_name}</span><span>{fmt(x.quantity_kg," كجم")}</span></div><p className="mt-1 text-xs text-slate-500">{x.pond_name} · {x.cycle_name}</p><p className="mt-1 text-[11px] text-slate-400">{date(x.fed_at)}</p></div>):<p className="text-sm text-slate-400">لا توجد سجلات أعلاف.</p>}</article>
      <article className="rounded-2xl border bg-white p-4"><h3 className="mb-3 font-black">آخر قياسات المياه</h3>{data.water.length?data.water.slice(0,12).map(x=><div key={x.id} className="border-b py-3 last:border-0"><p className="text-sm font-bold">{x.pond_name}</p><p className="mt-1 text-xs text-slate-600">حرارة {fmt(x.temperature_c,"°")} · أكسجين {fmt(x.dissolved_oxygen_mg_l)} · pH {fmt(x.ph)}</p><p className="mt-1 text-xs text-slate-500">أمونيا {fmt(x.ammonia_mg_l)} · نتريت {fmt(x.nitrite_mg_l)}</p><p className="mt-1 text-[11px] text-slate-400">{date(x.measured_at)}</p></div>):<p className="text-sm text-slate-400">لا توجد قياسات مياه.</p>}</article>
-     <article className="rounded-2xl border bg-white p-4"><h3 className="mb-3 font-black">آخر سجلات النفوق</h3>{data.mortality.length?data.mortality.slice(0,12).map(x=><div key={x.id} className="border-b py-3 last:border-0"><div className="flex justify-between gap-2 text-sm font-bold"><span>{x.cycle_name}</span><span>{fmt(x.fish_count," سمكة")}</span></div><p className="mt-1 text-xs text-slate-500">{x.pond_name} · {x.suspected_cause||"لم يحدد السبب"}</p><p className="mt-1 text-[11px] text-slate-400">{date(x.occurred_at)}</p></div>):<p className="text-sm text-slate-400">لا توجد سجلات نفوق.</p>}</article>
+     <article className="rounded-2xl border bg-white p-4"><h3 className="mb-3 font-black">آخر سجلات النفوق</h3>{data.mortality.length?data.mortality.slice(0,12).map(x=><div key={x.id} className="border-b py-3 last:border-0"><div className="flex justify-between gap-2 text-sm font-bold"><span>{x.cycle_name}</span><span>{fmt(x.fish_count," سمكة")}</span></div><p className="mt-1 text-xs text-slate-500">{x.pond_name} · {x.suspected_cause||"لم يحدد السبب"}</p><p className="mt-1 text-xs text-slate-500">{x.weighed_fish_count?"وزن "+x.weighed_fish_count+" سمكة: "+fmt(x.weighed_weight_kg," كجم"):"لم يُسجل وزن النفوق"}</p><p className="mt-1 text-[11px] text-slate-400">{date(x.occurred_at)}</p></div>):<p className="text-sm text-slate-400">لا توجد سجلات نفوق.</p>}</article>
     </section>
    </>}
   </div>
