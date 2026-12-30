@@ -34,8 +34,8 @@ export default function InsightsPage(){
  useEffect(()=>{if(!loading&&farmId)load(farmId).catch(e=>setError(e.message))},[farmId,loading,load]);
  if(loading)return <main dir="rtl" className="grid min-h-screen place-items-center bg-slate-50"><RefreshCw className="animate-spin"/> جارٍ تجهيز المؤشرات…</main>;
  const s=summary;
- const alerts=(s?.water||[]).flatMap(w=>{
-  const out=[];
+ const alerts: {id:string; pond:string; text:string; date:unknown}[]=(s?.water||[]).flatMap(w=>{
+  const out: {id:string; pond:string; text:string; date:unknown}[]=[];
   if(w.dissolved_oxygen_mg_l!=null&&Number(w.dissolved_oxygen_mg_l)<4)out.push({id:String(w.id)+"o",pond:String(w.pond_name||"الحوض"),text:"الأكسجين الذائب أقل من 4 mg/L",date:w.measured_at});
   if(w.ph!=null&&(Number(w.ph)<6.5||Number(w.ph)>9))out.push({id:String(w.id)+"p",pond:String(w.pond_name||"الحوض"),text:"قيمة pH خارج نطاق المراجعة 6.5–9",date:w.measured_at});
   return out;
