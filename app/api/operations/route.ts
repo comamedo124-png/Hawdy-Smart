@@ -27,8 +27,11 @@ export async function GET(request: NextRequest) {
       FROM water_measurements w JOIN ponds p ON p.id=w.pond_id
       WHERE p.farm_id=${farmId} ORDER BY w.measured_at DESC LIMIT 100`,
     sql`SELECT m.id, m.cycle_id, c.name AS cycle_name, p.name AS pond_name,
-      m.occurred_at, m.fish_count, m.suspected_cause, m.notes
-      FROM mortality_logs m JOIN production_cycles c ON c.id=m.cycle_id
+      m.occurred_at, m.fish_count, m.suspected_cause, m.notes,
+      mw.weighed_fish_count, mw.weighed_weight_kg
+      FROM mortality_logs m
+      LEFT JOIN mortality_weight_records mw ON mw.mortality_log_id=m.id
+      JOIN production_cycles c ON c.id=m.cycle_id
       JOIN ponds p ON p.id=c.pond_id WHERE p.farm_id=${farmId}
       ORDER BY m.occurred_at DESC LIMIT 100`
   ]);
@@ -98,12 +101,30 @@ export async function POST(request: NextRequest) {
   if (!cycleId || !Number.isSafeInteger(fishCount) || fishCount <= 0) {
     return NextResponse.json({ error: "حدد دورة التربية وعدد الأسماك النافقة بشكل صحيح" }, { status: 400 });
   }
-  const rows = await sql`INSERT INTO mortality_logs (cycle_id, fish_count, suspected_cause, notes)
-    SELECT c.id, ${fishCount}, ${cause},
-      ${typeof body.notes === "string" ? body.notes.slice(0,1500) : null}
-    FROM production_cycles c JOIN ponds p ON p.id=c.pond_id
-    WHERE c.id=${cycleId} AND p.farm_id=${farmId} AND c.status='active'
-    RETURNING id, cycle_id, occurred_at, fish_count, suspected_cause, notes`;
+  const weighedFishCount = body.weighedFishCount === "" || body.weighedFishCount == null ? null : Number(body.weighedFishCount);
+  const weighedWeightKg = body.weighedWeightKg === "" || body.weighedWeightKg == null ? null : Number(body.weighedWeightKg);
+  const hasWeight = weighedFishCount !== null || weighedWeightKg !== null;
+  if (hasWeight && (!Number.isSafeInteger(weighedFishCount) || weighedFishCount! <= 0 ||
+      weighedFishCount! > fishCount || !Number.isFinite(weighedWeightKg) || weighedWeightKg! <= 0)) {
+    return NextResponse.json({ error: "أدخل عدد الأسماك التي تم وزنها ووزنها الإجمالي بشكل صحيح، ويجب ألا يتجاوز العدد إجمالي النفوق" }, { status: 400 });
+  }
+  const rows = await sql`
+    WITH new_mortality AS (
+      INSERT INTO mortality_logs (cycle_id, fish_count, suspected_cause, notes)
+      SELECT c.id, ${fishCount}, ${cause},
+        ${typeof body.notes === "string" ? body.notes.slice(0,1500) : null}
+      FROM production_cycles c JOIN ponds p ON p.id=c.pond_id
+      WHERE c.id=${cycleId} AND p.farm_id=${farmId} AND c.status='active'
+      RETURNING id, cycle_id, occurred_at, fish_count, suspected_cause, notes
+    ), weight_record AS (
+      INSERT INTO mortality_weight_records (mortality_log_id, weighed_fish_count, weighed_weight_kg)
+      SELECT id, ${weighedFishCount}, ${weighedWeightKg} FROM new_mortality
+      WHERE ${hasWeight}
+      RETURNING mortality_log_id, weighed_fish_count, weighed_weight_kg
+    )
+    SELECT m.*, w.weighed_fish_count, w.weighed_weight_kg
+    FROM new_mortality m LEFT JOIN weight_record w ON w.mortality_log_id=m.id
+  `;
   if (!rows[0]) return NextResponse.json({ error: "دورة التربية غير موجودة أو غير نشطة في هذه المزرعة" }, { status: 404 });
   return NextResponse.json({ data: rows[0] }, { status: 201 });
 }
