@@ -1,5 +1,7 @@
 "use client";
 
+import AppNav from "@/components/AppNav";
+
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, CalendarDays, Fish, Plus, Pencil, RefreshCw, X } from "lucide-react";
@@ -123,6 +125,7 @@ export default function CyclesPage() {
 
   return (
     <main dir="rtl" className="min-h-screen bg-[#f4f8f7] text-slate-800">
+      <AppNav />
       <header className="border-b border-slate-100 bg-white">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-4">
           <div className="flex items-center gap-3"><div className="grid h-11 w-11 place-items-center rounded-2xl bg-teal-700 text-white"><Fish size={22}/></div><div><h1 className="font-black">دورات التربية</h1><p className="text-xs text-slate-500">متابعة دفعات الأسماك ومواعيد الحصاد</p></div></div>
