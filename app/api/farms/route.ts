@@ -7,7 +7,8 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  const token = cookies().get("hawdy_session")?.value;
+  const cookieStore = await cookies();
+  const token = cookieStore.get("hawdy_session")?.value;
   if (!token) return NextResponse.json({ error: "يلزم تسجيل الدخول" }, { status: 401 });
 
   const hash = createHash("sha256").update(token).digest("hex");
