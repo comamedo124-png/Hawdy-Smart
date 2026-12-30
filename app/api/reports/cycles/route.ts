@@ -25,8 +25,9 @@ export async function GET(request: NextRequest) {
       COALESCE(h.harvested_weight_kg,0)::numeric AS harvested_weight_kg,
       COALESCE(h.rejected_fish_count,0)::bigint AS rejected_fish_count,
       COALESCE(h.rejected_weight_kg,0)::numeric AS rejected_weight_kg,
-      CASE WHEN COALESCE(h.harvested_weight_kg,0) > 0 AND COALESCE(f.uncosted_feed_entries,0)=0
-        THEN (COALESCE(f.feed_cost_egp,0)+COALESCE(e.expenses_egp,0))/h.harvested_weight_kg
+      GREATEST(COALESCE(h.harvested_weight_kg,0)-COALESCE(h.rejected_weight_kg,0),0)::numeric AS net_harvested_weight_kg,
+      CASE WHEN COALESCE(h.harvested_weight_kg,0)-COALESCE(h.rejected_weight_kg,0) > 0 AND COALESCE(f.uncosted_feed_entries,0)=0
+        THEN (COALESCE(f.feed_cost_egp,0)+COALESCE(e.expenses_egp,0))/(h.harvested_weight_kg-COALESCE(h.rejected_weight_kg,0))
         ELSE NULL END AS recorded_cost_per_harvested_kg_egp,
       (COALESCE(f.feed_cost_egp,0)+COALESCE(e.expenses_egp,0))::numeric AS recorded_direct_cost_egp,
       CASE WHEN COALESCE(f.uncosted_feed_entries,0)=0
