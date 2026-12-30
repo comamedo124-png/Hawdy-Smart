@@ -29,7 +29,9 @@ export async function GET(request: NextRequest) {
         THEN (COALESCE(f.feed_cost_egp,0)+COALESCE(e.expenses_egp,0))/h.harvested_weight_kg
         ELSE NULL END AS recorded_cost_per_harvested_kg_egp,
       (COALESCE(f.feed_cost_egp,0)+COALESCE(e.expenses_egp,0))::numeric AS recorded_direct_cost_egp,
-      (COALESCE(s.revenue_egp,0)-COALESCE(f.feed_cost_egp,0)-COALESCE(e.expenses_egp,0))::numeric AS contribution_egp
+      CASE WHEN COALESCE(f.uncosted_feed_entries,0)=0
+        THEN (COALESCE(s.revenue_egp,0)-COALESCE(f.feed_cost_egp,0)-COALESCE(e.expenses_egp,0))::numeric
+        ELSE NULL END AS contribution_egp
     FROM production_cycles c
     JOIN ponds p ON p.id=c.pond_id
     LEFT JOIN LATERAL (
