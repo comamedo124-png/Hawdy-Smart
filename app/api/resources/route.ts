@@ -100,7 +100,7 @@ export async function POST(request:NextRequest){
     ${textOrNull(body.paymentMethod,60)},${textOrNull(body.notes,1000)}
    FROM farms f
    LEFT JOIN ponds p ON p.id=${pondId}::uuid AND p.farm_id=f.id
-   LEFT JOIN production_cycles c ON c.id=${cycleId}::uuid AND c.pond_id=p.id
+   LEFT JOIN production_cycles c ON c.id=${cycleId}::uuid AND EXISTS (SELECT 1 FROM ponds cp WHERE cp.id=c.pond_id AND cp.farm_id=f.id)
    WHERE f.id=${farmId} AND (${pondId}::uuid IS NULL OR p.id IS NOT NULL)
     AND (${cycleId}::uuid IS NULL OR c.id IS NOT NULL)
    RETURNING id,expense_date,category,description,amount_egp`;
