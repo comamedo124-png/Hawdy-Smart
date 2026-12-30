@@ -6,7 +6,8 @@ import { getDb } from "@/lib/db";
 export type FarmAccess = { userId: string; farmId: string; role: string };
 
 export async function requireFarmAccess(farmId: string, allowedRoles?: string[]) {
-  const token = cookies().get("hawdy_session")?.value;
+  const cookieStore = await cookies();
+  const token = cookieStore.get("hawdy_session")?.value;
   if (!token) return null;
   const tokenHash = createHash("sha256").update(token).digest("hex");
   const sql = getDb();
