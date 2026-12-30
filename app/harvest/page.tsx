@@ -1,5 +1,7 @@
 "use client";
 
+import AppNav from "@/components/AppNav";
+
 import {useCallback,useEffect,useState} from "react";
 import Link from "next/link";
 import {ArrowRight,ClipboardList,RefreshCw,Scale,Plus} from "lucide-react";
@@ -23,7 +25,8 @@ export default function HarvestPage(){
  async function submit(e:React.FormEvent){e.preventDefault();setError("");setSuccess("");setSaving(true);try{await api("/api/harvest",{method:"POST",body:JSON.stringify({farmId,cycleId,harvestedAt:new Date(date).toISOString(),harvestedFishCount:fish,harvestedWeightKg:weight,rejectedFishCount:rejectFish,rejectedWeightKg:rejectWeight,notes})});setFish("");setWeight("");setRejectFish("0");setRejectWeight("0");setNotes("");setSuccess("تم تسجيل الحصاد بنجاح.");await load(farmId)}catch(e){setError(e instanceof Error?e.message:"تعذر حفظ الحصاد")}finally{setSaving(false)}}
  const totalKg=rows.reduce((s,r)=>s+Number(r.harvested_weight_kg),0);
  if(loading)return <main dir="rtl" className="grid min-h-screen place-items-center"><RefreshCw className="animate-spin"/> جارٍ تحميل سجلات الحصاد…</main>;
- return <main dir="rtl" className="min-h-screen bg-[#f4f8f7] text-slate-800"><header className="border-b bg-white"><div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-4"><div className="flex items-center gap-3"><div className="grid h-11 w-11 place-items-center rounded-2xl bg-teal-700 text-white"><Scale/></div><div><h1 className="font-black">الحصاد والإنتاج الفعلي</h1><p className="text-xs text-slate-500">تسجيل الوزن والعدد والكمية المستبعدة</p></div></div><Link href="/reports/cycles" className="flex items-center gap-1 rounded-xl border px-3 py-2 text-sm font-bold"><ArrowRight size={15}/> تقارير الدورات</Link></div></header>
+ return <main dir="rtl" className="min-h-screen bg-[#f4f8f7] text-slate-800">
+      <AppNav /><header className="border-b bg-white"><div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-4"><div className="flex items-center gap-3"><div className="grid h-11 w-11 place-items-center rounded-2xl bg-teal-700 text-white"><Scale/></div><div><h1 className="font-black">الحصاد والإنتاج الفعلي</h1><p className="text-xs text-slate-500">تسجيل الوزن والعدد والكمية المستبعدة</p></div></div><Link href="/reports/cycles" className="flex items-center gap-1 rounded-xl border px-3 py-2 text-sm font-bold"><ArrowRight size={15}/> تقارير الدورات</Link></div></header>
  <div className="mx-auto max-w-6xl space-y-5 px-4 py-6">
  {error&&<div className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{error}</div>}{success&&<div className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">{success}</div>}
  <section className="grid gap-3 sm:grid-cols-3"><div className="rounded-2xl border bg-white p-5"><p className="text-sm text-slate-500">عدد سجلات الحصاد</p><p className="mt-2 text-2xl font-black">{fmt(rows.length)}</p></div><div className="rounded-2xl border bg-white p-5"><p className="text-sm text-slate-500">إجمالي الوزن المسجل</p><p className="mt-2 text-2xl font-black">{fmt(totalKg)} كجم</p></div><div className="rounded-2xl border bg-white p-5"><p className="text-sm text-slate-500">الوزن الصافي بعد الاستبعاد</p><p className="mt-2 text-2xl font-black">{fmt(rows.reduce((s,r)=>s+Number(r.harvested_weight_kg)-Number(r.rejected_weight_kg),0))} كجم</p></div></section>
