@@ -160,7 +160,7 @@ export default function Home() {
     <main dir="rtl" className="min-h-screen bg-[#f4f8f7] text-slate-800">
       <header className="border-b border-slate-100 bg-white">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-6">
-          <div className="flex items-center gap-3"><div className="grid h-11 w-11 place-items-center rounded-2xl bg-gradient-to-br from-teal-600 to-emerald-800 text-white"><Fish size={23}/></div><div><h1 className="font-black">حوضي الذكي</h1><p className="text-[11px] text-slate-500">لوحة إدارة المزارع السمكية</p></div></div>
+          <div className="flex items-center gap-3"><div className="grid h-11 w-11 place-items-center rounded-2xl bg-gradient-to-br from-teal-600 to-emerald-800 text-white"><Fish size={23}/></div><div><h1 className="font-black">حوضي الذكي</h1><p className="text-[11px] text-slate-500">لوحة إدارة المزارع السمكية</p><a href="/cycles" className="mt-2 inline-flex items-center gap-1 rounded-lg bg-teal-50 px-2.5 py-1.5 text-[11px] font-bold text-teal-800 hover:bg-teal-100">دورات التربية ←</a></div></div>
           <div className="flex items-center gap-2"><button onClick={()=>loadFarms().then(()=>farmId&&loadPonds(farmId)).catch(e=>setError(e.message))} className="rounded-xl border border-slate-200 p-2.5 text-slate-600" title="تحديث"><RefreshCw size={17}/></button><button disabled={busy} onClick={logout} className="flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2.5 text-xs font-bold text-slate-600"><LogOut size={16}/> خروج</button></div>
         </div>
       </header>
