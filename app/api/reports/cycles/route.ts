@@ -19,6 +19,22 @@ export async function GET(request: NextRequest) {
       COALESCE(f.uncosted_feed_entries,0)::integer AS uncosted_feed_entries,
       COALESCE(e.expenses_egp,0)::numeric AS cycle_expenses_egp,
       COALESCE(m.dead_fish,0)::bigint AS dead_fish,
+      COALESCE(m.dead_biomass_kg,0)::numeric AS dead_biomass_kg,
+      COALESCE(m.unweighed_mortality_logs,0)::integer AS unweighed_mortality_logs,
+      CASE WHEN c.initial_fish_count > 0
+        THEN GREATEST(0, (c.initial_fish_count-COALESCE(m.dead_fish,0))::numeric / c.initial_fish_count * 100)
+        ELSE NULL END AS survival_rate_pct,
+      CASE WHEN COALESCE(h.harvested_fish_count,0)-COALESCE(h.rejected_fish_count,0) > 0
+        THEN (h.harvested_weight_kg-COALESCE(h.rejected_weight_kg,0)) /
+          (h.harvested_fish_count-COALESCE(h.rejected_fish_count,0))
+        ELSE NULL END AS average_harvest_weight_kg,
+      CASE WHEN c.initial_avg_weight_g > 0 AND COALESCE(m.unweighed_mortality_logs,0)=0
+        AND (COALESCE(h.harvested_weight_kg,0)+COALESCE(m.dead_biomass_kg,0) -
+          (c.initial_fish_count*c.initial_avg_weight_g/1000.0)) > 0
+        THEN COALESCE(f.feed_kg,0) /
+          (h.harvested_weight_kg+COALESCE(m.dead_biomass_kg,0) -
+            (c.initial_fish_count*c.initial_avg_weight_g/1000.0))
+        ELSE NULL END AS fcr,
       COALESCE(s.sold_kg,0)::numeric AS sold_kg,
       COALESCE(s.revenue_egp,0)::numeric AS revenue_egp,
       COALESCE(h.harvested_fish_count,0)::bigint AS harvested_fish_count,
@@ -46,8 +62,14 @@ export async function GET(request: NextRequest) {
       FROM expenses ex WHERE ex.cycle_id=c.id
     ) e ON true
     LEFT JOIN LATERAL (
-      SELECT sum(ml.fish_count) AS dead_fish
-      FROM mortality_logs ml WHERE ml.cycle_id=c.id
+      SELECT sum(ml.fish_count) AS dead_fish,
+        sum(CASE WHEN mw.weighed_fish_count > 0
+          THEN ml.fish_count::numeric * mw.weighed_weight_kg / mw.weighed_fish_count
+          ELSE 0 END) AS dead_biomass_kg,
+        count(*) FILTER (WHERE mw.id IS NULL) AS unweighed_mortality_logs
+      FROM mortality_logs ml
+      LEFT JOIN mortality_weight_records mw ON mw.mortality_log_id=ml.id
+      WHERE ml.cycle_id=c.id
     ) m ON true
     LEFT JOIN LATERAL (
       SELECT sum(hr.harvested_fish_count) AS harvested_fish_count,
