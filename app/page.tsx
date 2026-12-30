@@ -162,7 +162,7 @@ export default function Home() {
       <header className="border-b border-slate-100 bg-white">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-6">
           <div className="flex items-center gap-3"><div className="grid h-11 w-11 place-items-center rounded-2xl bg-gradient-to-br from-teal-600 to-emerald-800 text-white"><Fish size={23}/></div><div><h1 className="font-black">حوضي الذكي</h1><p className="text-[11px] text-slate-500">لوحة إدارة المزارع السمكية</p></div></div>
-          <div className="flex items-center gap-2"><button onClick={()=>loadFarms().then(()=>farmId&&loadPonds(farmId)).catch(e=>setError(e.message))} className="rounded-xl border border-slate-200 p-2.5 text-slate-600" title="تحديث"><RefreshCw size={17}/></button><button disabled={busy} onClick={logout} className="flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2.5 text-xs font-bold text-slate-600"><LogOut size={16}/> خروج</button></div>
+          <div className="flex items-center gap-2"><button onClick={async()=>{try{await loadFarms();if(farmId)await loadPonds(farmId);}catch(e){setError(e instanceof Error?e.message:"تعذر التحديث");}}} className="rounded-xl border border-slate-200 p-2.5 text-slate-600" title="تحديث"><RefreshCw size={17}/></button><button disabled={busy} onClick={logout} className="flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2.5 text-xs font-bold text-slate-600"><LogOut size={16}/> خروج</button></div>
         </div>
       </header>
       <AppNav />
