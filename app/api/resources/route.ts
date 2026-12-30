@@ -4,6 +4,10 @@ import { requireFarmAccess } from "@/lib/auth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+
+function firstRow<T>(rows: unknown): T | undefined {
+  return Array.isArray(rows) ? firstRow(rows) as T | undefined : undefined;
+}
 const writers=["owner","admin","manager","aquaculture_specialist"];
 const num=(v:unknown)=>v===""||v==null?null:Number(v);
 const textOrNull=(v:unknown,max=500)=>typeof v==="string"&&v.trim()?v.trim().slice(0,max):null;
@@ -50,7 +54,7 @@ export async function POST(request:NextRequest){
    const rows=await sql`INSERT INTO inventory_items(farm_id,name,category,unit,reorder_level)
     VALUES(${farmId},${name},${category},${unit},${reorder})
     RETURNING id,name,category,unit,quantity,reorder_level,average_unit_cost_egp`;
-   return NextResponse.json({data:rows[0]},{status:201});
+   return NextResponse.json({data:firstRow(rows)},{status:201});
   }catch{return NextResponse.json({error:"الصنف موجود بالفعل أو تعذر حفظه"},{status:409})}
  }
 
@@ -81,8 +85,8 @@ export async function POST(request:NextRequest){
    )
    SELECT logged.*,changed.quantity AS balance,changed.unit
    FROM logged JOIN changed ON changed.id=logged.item_id`;
-  if(!rows[0])return NextResponse.json({error:"الصنف غير موجود بالمزرعة أو الرصيد غير كافٍ"},{status:409});
-  return NextResponse.json({data:rows[0]},{status:201});
+  if(!firstRow(rows))return NextResponse.json({error:"الصنف غير موجود بالمزرعة أو الرصيد غير كافٍ"},{status:409});
+  return NextResponse.json({data:firstRow(rows)},{status:201});
  }
 
  if(type==="expense"){
@@ -104,8 +108,8 @@ export async function POST(request:NextRequest){
    WHERE f.id=${farmId} AND (${pondId}::uuid IS NULL OR p.id IS NOT NULL)
     AND (${cycleId}::uuid IS NULL OR c.id IS NOT NULL)
    RETURNING id,expense_date,category,description,amount_egp`;
-  if(!rows[0])return NextResponse.json({error:"الحوض أو الدورة المحددة لا تتبع هذه المزرعة"},{status:400});
-  return NextResponse.json({data:rows[0]},{status:201});
+  if(!firstRow(rows))return NextResponse.json({error:"الحوض أو الدورة المحددة لا تتبع هذه المزرعة"},{status:400});
+  return NextResponse.json({data:firstRow(rows)},{status:201});
  }
 
  const quantity=num(body.quantityKg),price=num(body.unitPriceEgp);
@@ -119,6 +123,6 @@ export async function POST(request:NextRequest){
   LEFT JOIN ponds p ON p.id=c.pond_id AND p.farm_id=f.id
   WHERE f.id=${farmId} AND (${cycleId}::uuid IS NULL OR p.id IS NOT NULL)
   RETURNING id,sale_date,buyer_name,quantity_kg,unit_price_egp,total_amount_egp`;
- if(!rows[0])return NextResponse.json({error:"دورة التربية المحددة لا تتبع هذه المزرعة"},{status:400});
- return NextResponse.json({data:rows[0]},{status:201});
+ if(!firstRow(rows))return NextResponse.json({error:"دورة التربية المحددة لا تتبع هذه المزرعة"},{status:400});
+ return NextResponse.json({data:firstRow(rows)},{status:201});
 }
