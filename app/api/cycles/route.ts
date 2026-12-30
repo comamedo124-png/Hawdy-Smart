@@ -6,7 +6,8 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 function firstRow<T>(rows: unknown): T | undefined {
-  return Array.isArray(rows) ? firstRow(rows) as T | undefined : undefined;
+  if (!Array.isArray(rows)) return undefined;
+  return rows[0] as T | undefined;
 }
 
 const validDate = (value: unknown): value is string =>
