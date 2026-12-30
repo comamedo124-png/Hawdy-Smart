@@ -126,7 +126,7 @@ export default function CyclesPage() {
       <header className="border-b border-slate-100 bg-white">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-4">
           <div className="flex items-center gap-3"><div className="grid h-11 w-11 place-items-center rounded-2xl bg-teal-700 text-white"><Fish size={22}/></div><div><h1 className="font-black">دورات التربية</h1><p className="text-xs text-slate-500">متابعة دفعات الأسماك ومواعيد الحصاد</p></div></div>
-          <Link href="/" className="flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm font-bold"><ArrowRight size={16}/> لوحة المزارع</Link>
+          <div className="flex items-center gap-2"><Link href="/operations" className="rounded-xl bg-teal-50 px-3 py-2 text-sm font-bold text-teal-800">سجلات التشغيل</Link><Link href="/" className="flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm font-bold"><ArrowRight size={16}/> لوحة المزارع</Link></div>
         </div>
       </header>
       <div className="mx-auto max-w-6xl space-y-5 px-4 py-6">
