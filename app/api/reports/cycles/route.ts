@@ -32,7 +32,7 @@ export async function GET(request: NextRequest) {
         AND (COALESCE(h.harvested_weight_kg,0)+COALESCE(m.dead_biomass_kg,0) -
           (c.initial_fish_count*c.initial_avg_weight_g/1000.0)) > 0
         THEN COALESCE(f.feed_kg,0) /
-          (h.harvested_weight_kg+COALESCE(m.dead_biomass_kg,0) -
+          (COALESCE(h.harvested_weight_kg,0)+COALESCE(m.dead_biomass_kg,0) -
             (c.initial_fish_count*c.initial_avg_weight_g/1000.0))
         ELSE NULL END AS fcr,
       COALESCE(s.sold_kg,0)::numeric AS sold_kg,
