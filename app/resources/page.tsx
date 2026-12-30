@@ -1,5 +1,7 @@
 "use client";
 
+import AppNav from "@/components/AppNav";
+
 import {useCallback,useEffect,useState} from "react";
 import Link from "next/link";
 import {ArrowRight,Boxes,RefreshCw,Wallet,ShoppingCart,ArrowDownToLine,ArrowUpFromLine} from "lucide-react";
@@ -30,7 +32,8 @@ export default function ResourcesPage(){
   try{await api("/api/resources",{method:"POST",body:JSON.stringify(payload)});await load(farmId);setForm({...blank});setNotice("تم حفظ العملية وتحديث الرصيد والسجلات.")}catch(e){setError(e instanceof Error?e.message:"تعذر الحفظ")}finally{setBusy(false)}
  }
  if(loading)return <main dir="rtl" className="grid min-h-screen place-items-center"><RefreshCw className="animate-spin"/> جارٍ تحميل البيانات…</main>;
- return <main dir="rtl" className="min-h-screen bg-[#f4f8f7] text-slate-800"><header className="border-b bg-white"><div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4"><div><h1 className="font-black">المخزون والحسابات</h1><p className="text-xs text-slate-500">إدارة الأصناف وحركات المخزون والمصروفات والمبيعات</p></div><Link href="/" className="flex items-center gap-2 rounded-xl border px-3 py-2 text-sm font-bold"><ArrowRight size={16}/> لوحة المزرعة</Link></div></header>
+ return <main dir="rtl" className="min-h-screen bg-[#f4f8f7] text-slate-800">
+      <AppNav /><header className="border-b bg-white"><div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4"><div><h1 className="font-black">المخزون والحسابات</h1><p className="text-xs text-slate-500">إدارة الأصناف وحركات المخزون والمصروفات والمبيعات</p></div><Link href="/" className="flex items-center gap-2 rounded-xl border px-3 py-2 text-sm font-bold"><ArrowRight size={16}/> لوحة المزرعة</Link></div></header>
  <div className="mx-auto max-w-6xl space-y-5 px-4 py-6">{error&&<div className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{error}</div>}{notice&&<div className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</div>}
  <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border bg-white p-4"><div><h2 className="font-black">إدارة موارد المزرعة</h2><p className="mt-1 text-xs text-slate-500">حفظ مباشر في الجداول الحالية دون إنشاء جداول جديدة.</p></div><div className="flex gap-2">{farms.length>1&&<select value={farmId} onChange={e=>setFarmId(e.target.value)} className="rounded-xl border px-3 py-2 text-sm">{farms.map(f=><option key={f.id} value={f.id}>{f.name}</option>)}</select>}<button onClick={()=>load(farmId).catch(e=>setError(e.message))} className="rounded-xl border p-2.5"><RefreshCw size={17}/></button></div></div>
  {!farms.length?<div className="rounded-2xl border border-dashed bg-white p-10 text-center">لا توجد مزرعة مرتبطة بالحساب.</div>:<>
