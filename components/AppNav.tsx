@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Activity, Building2, ClipboardList, Droplets, Fish, Layers3, Package, Scale } from "lucide-react";
+import { Activity, Building2, ClipboardList, Droplets, Fish, Package, Scale } from "lucide-react";
 
 const links = [
   { href: "/", label: "الرئيسية", icon: Building2 },
