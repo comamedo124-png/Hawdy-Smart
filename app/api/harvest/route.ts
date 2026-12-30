@@ -5,6 +5,10 @@ import { requireFarmAccess } from "@/lib/auth";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+function firstRow<T>(rows: unknown): T | undefined {
+  return Array.isArray(rows) ? firstRow(rows) as T | undefined : undefined;
+}
+
 const roles = ["owner", "admin", "manager", "aquaculture_specialist"];
 const uuid = (v: unknown): v is string =>
   typeof v === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(v);
@@ -64,6 +68,6 @@ export async function POST(request: NextRequest) {
     RETURNING id, cycle_id, harvested_at, harvested_fish_count,
       harvested_weight_kg, rejected_fish_count, rejected_weight_kg, notes
   `;
-  if (!rows[0]) return NextResponse.json({ error: "الدورة غير موجودة في هذه المزرعة أو ملغاة" }, { status: 404 });
-  return NextResponse.json({ data: rows[0] }, { status: 201 });
+  if (!firstRow(rows)) return NextResponse.json({ error: "الدورة غير موجودة في هذه المزرعة أو ملغاة" }, { status: 404 });
+  return NextResponse.json({ data: firstRow(rows) }, { status: 201 });
 }
