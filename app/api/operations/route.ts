@@ -5,6 +5,10 @@ import { requireFarmAccess } from "@/lib/auth";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+function firstRow<T>(rows: unknown): T | undefined {
+  return Array.isArray(rows) ? firstRow(rows) as T | undefined : undefined;
+}
+
 const roles = ["owner", "admin", "manager", "aquaculture_specialist"];
 const num = (v: unknown) => v === "" || v == null ? null : Number(v);
 const finite = (v: number | null) => v === null || Number.isFinite(v);
@@ -67,8 +71,8 @@ export async function POST(request: NextRequest) {
       FROM production_cycles c JOIN ponds p ON p.id=c.pond_id
       WHERE c.id=${cycleId} AND p.farm_id=${farmId} AND c.status='active'
       RETURNING id, cycle_id, fed_at, feed_name, feed_percentage, quantity_kg, unit_cost_egp, notes`;
-    if (!rows[0]) return NextResponse.json({ error: "دورة التربية غير موجودة أو غير نشطة في هذه المزرعة" }, { status: 404 });
-    return NextResponse.json({ data: rows[0] }, { status: 201 });
+    if (!firstRow(rows)) return NextResponse.json({ error: "دورة التربية غير موجودة أو غير نشطة في هذه المزرعة" }, { status: 404 });
+    return NextResponse.json({ data: firstRow(rows) }, { status: 201 });
   }
 
   if (type === "water") {
@@ -91,8 +95,8 @@ export async function POST(request: NextRequest) {
         ${typeof body.notes === "string" ? body.notes.slice(0,1500) : null}
       FROM ponds p WHERE p.id=${pondId} AND p.farm_id=${farmId} AND p.status <> 'inactive'
       RETURNING id, pond_id, measured_at, temperature_c, dissolved_oxygen_mg_l, ph, ammonia_mg_l, nitrite_mg_l, salinity_ppt, measured_by, notes`;
-    if (!rows[0]) return NextResponse.json({ error: "الحوض غير موجود أو غير نشط في هذه المزرعة" }, { status: 404 });
-    return NextResponse.json({ data: rows[0] }, { status: 201 });
+    if (!firstRow(rows)) return NextResponse.json({ error: "الحوض غير موجود أو غير نشط في هذه المزرعة" }, { status: 404 });
+    return NextResponse.json({ data: firstRow(rows) }, { status: 201 });
   }
 
   const cycleId = typeof body.cycleId === "string" ? body.cycleId : "";
@@ -125,6 +129,6 @@ export async function POST(request: NextRequest) {
     SELECT m.*, w.weighed_fish_count, w.weighed_weight_kg
     FROM new_mortality m LEFT JOIN weight_record w ON w.mortality_log_id=m.id
   `;
-  if (!rows[0]) return NextResponse.json({ error: "دورة التربية غير موجودة أو غير نشطة في هذه المزرعة" }, { status: 404 });
-  return NextResponse.json({ data: rows[0] }, { status: 201 });
+  if (!firstRow(rows)) return NextResponse.json({ error: "دورة التربية غير موجودة أو غير نشطة في هذه المزرعة" }, { status: 404 });
+  return NextResponse.json({ data: firstRow(rows) }, { status: 201 });
 }
