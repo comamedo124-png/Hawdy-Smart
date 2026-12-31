@@ -12,7 +12,8 @@ export async function GET(request: NextRequest) {
   if (!farmId) return NextResponse.json({ error: "farmId مطلوب" }, { status: 400 });
   if (!await requireFarmAccess(farmId)) return NextResponse.json({ error: "غير مصرح" }, { status: 401 });
   const sql = getDb();
-  const data = await sql`SELECT d.id,d.device_code,d.name,d.status,d.last_seen_at,d.created_at,p.name AS pond_name
+  const data = await sql`SELECT d.id,d.device_code,d.name,d.status,d.last_seen_at,d.created_at,p.name AS pond_name,
+      (d.status='active' AND d.last_seen_at >= now()-interval '10 minutes') AS is_online
     FROM sensor_devices d JOIN ponds p ON p.id=d.pond_id
     WHERE d.farm_id=${farmId} ORDER BY d.created_at DESC`;
   return NextResponse.json({ data });
