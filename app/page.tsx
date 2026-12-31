@@ -162,13 +162,13 @@ export default function Home() {
       <div className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6">
         {error && <div className="flex items-start gap-2 rounded-xl border border-rose-100 bg-rose-50 p-3 text-sm text-rose-700"><AlertCircle size={18} className="mt-0.5 shrink-0"/>{error}<button onClick={()=>setError("")} className="mr-auto"><X size={16}/></button></div>}
         {message && <div className="flex items-center gap-2 rounded-xl border border-emerald-100 bg-emerald-50 p-3 text-sm text-emerald-800"><CheckCircle2 size={17}/>{message}<button onClick={()=>setMessage("")} className="mr-auto"><X size={16}/></button></div>}
-        <section className="rounded-3xl bg-gradient-to-l from-[#103f3b] via-[#0b6c5d] to-[#159b80] p-6 text-white shadow-lg sm:p-8">
+        <section className="farm-hero rounded-3xl p-6 text-white shadow-lg sm:p-8">
           <p className="text-xs font-bold text-teal-100">مساحة العمل الحالية</p>
           <h2 className="mt-2 text-2xl font-black sm:text-3xl">{selectedFarm?.name || "لا توجد مزرعة محددة"}</h2>
           <div className="mt-3 flex flex-wrap items-center gap-4 text-xs text-teal-50">{selectedFarm?.location && <span className="flex items-center gap-1"><MapPin size={14}/>{selectedFarm.location}</span>}{selectedFarm?.area_feddan != null && <span className="flex items-center gap-1"><Ruler size={14}/>{numberText(selectedFarm.area_feddan)} فدان</span>}<span>الدور: {selectedFarm?.role || "—"}</span></div>
         </section>
         <section className="grid gap-4 sm:grid-cols-3">
-          <div className="rounded-2xl border border-slate-100 bg-white p-5"><div className="flex items-center justify-between text-sm text-slate-500">المزارع المرتبطة <Building2 className="text-teal-700"/></div><p className="mt-3 text-3xl font-black">{farms.length}</p><p className="mt-1 text-xs text-slate-400">من عضويات حسابك</p></div>
+          <div className="metric-card rounded-2xl border border-slate-100 bg-white p-5"><div className="flex items-center justify-between text-sm text-slate-500">المزارع المرتبطة <Building2 className="text-teal-700"/></div><p className="mt-3 text-3xl font-black">{farms.length}</p><p className="mt-1 text-xs text-slate-400">من عضويات حسابك</p></div>
           <div className="rounded-2xl border border-slate-100 bg-white p-5"><div className="flex items-center justify-between text-sm text-slate-500">الأحواض النشطة <Waves className="text-teal-700"/></div><p className="mt-3 text-3xl font-black">{ponds.length}</p><p className="mt-1 text-xs text-slate-400">من قاعدة البيانات</p></div>
           <div className="rounded-2xl border border-slate-100 bg-white p-5"><div className="flex items-center justify-between text-sm text-slate-500">حالة الاتصال <Activity className="text-emerald-700"/></div><p className="mt-3 text-xl font-black text-emerald-700">متصل</p><p className="mt-1 text-xs text-slate-400">تم تحميل البيانات من واجهة الخادم</p></div>
         </section>
