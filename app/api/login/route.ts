@@ -30,8 +30,8 @@ export async function POST(request: NextRequest) {
   await sql`INSERT INTO app_sessions (user_id, token_hash, expires_at) VALUES (${user.id}, ${tokenHash}, now() + interval '7 days')`;
   const response = NextResponse.json({ ok: true });
   response.cookies.set("hawdy_session", token, {
-    httpOnly: true, secure: process.env.NODE_ENV === "production",
-    sameSite: "strict", path: "/", maxAge: 60 * 60 * 24 * 7,
+    httpOnly: true, secure: true,
+    sameSite: "none", path: "/", maxAge: 60 * 60 * 24 * 7,
   });
   return response;
 }
