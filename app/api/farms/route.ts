@@ -26,6 +26,7 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
+  return NextResponse.json({ error: "هذا النظام مخصص لمزرعة الدكتور صالح فقط" }, { status: 403 });
   const body = await request.json().catch(() => null);
   const name = typeof body?.name === "string" ? body.name.trim() : "";
   const location = typeof body?.location === "string" ? body.location.trim() : null;
