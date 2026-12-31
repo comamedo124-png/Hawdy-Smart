@@ -73,7 +73,7 @@ export default function OperationsPage(){
  return <main dir="rtl" className="min-h-screen bg-[#f4f8f7] text-slate-800">
       <AppNav />
   <header className="page-header border-b bg-white"><div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4">
-   <div className="flex items-center gap-3"><div className="grid h-11 w-11 place-items-center rounded-2xl bg-teal-700 text-white"><Fish/></div><div><h1 className="font-black">سجلات التشغيل</h1><p className="text-xs text-slate-500">الأعلاف · جودة المياه · النفوق</p></div></div>
+   <div className="flex items-center gap-3"><div className="grid h-11 w-11 place-items-center rounded-2xl bg-blue-700 text-white"><Fish/></div><div><h1 className="font-black">سجلات التشغيل</h1><p className="text-xs text-slate-500">الأعلاف · جودة المياه · النفوق</p></div></div>
    <Link href="/" className="flex items-center gap-2 rounded-xl border px-3 py-2 text-sm font-bold"><ArrowRight size={16}/> لوحة المزرعة</Link>
   </div></header>
   <div className="mx-auto max-w-6xl space-y-5 px-4 py-6">
@@ -85,7 +85,7 @@ export default function OperationsPage(){
      <button onClick={()=>refresh(farmId).catch(e=>setError(e.message))} className="rounded-xl border p-2.5"><RefreshCw size={17}/></button></div>
    </div>
    {!farms.length?<div className="rounded-2xl border border-dashed bg-white p-10 text-center">لا توجد مزرعة مرتبطة بحسابك.</div>:<>
-    <div className="grid gap-3 sm:grid-cols-3">{tabs.map(([k,label,desc])=><button key={k} onClick={()=>switchKind(k)} className={`rounded-2xl border p-4 text-right transition ${kind===k?"border-teal-600 bg-teal-50":"border-slate-100 bg-white"}`}><div className="flex items-center gap-2 font-black">{k==="feed"?<Wheat size={18}/>:k==="water"?<Droplets size={18}/>:<Fish size={18}/>} {label}</div><p className="mt-1 text-xs text-slate-500">{desc}</p></button>)}</div>
+    <div className="grid gap-3 sm:grid-cols-3">{tabs.map(([k,label,desc])=><button key={k} onClick={()=>switchKind(k)} className={`rounded-2xl border p-4 text-right transition ${kind===k?"border-teal-600 bg-blue-50":"border-slate-100 bg-white"}`}><div className="flex items-center gap-2 font-black">{k==="feed"?<Wheat size={18}/>:k==="water"?<Droplets size={18}/>:<Fish size={18}/>} {label}</div><p className="mt-1 text-xs text-slate-500">{desc}</p></button>)}</div>
     <section className="rounded-2xl border bg-white p-5">
      <h3 className="mb-4 font-black">{tabs.find(t=>t[0]===kind)?.[1]}</h3>
      <form onSubmit={save} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -116,7 +116,7 @@ export default function OperationsPage(){
        <input type="number" min="1" step="1" max={form.fishCount||undefined} placeholder="عدد الأسماك التي تم وزنها (اختياري)" value={form.weighedFishCount} onChange={e=>setForm({...form,weighedFishCount:e.target.value})} className="rounded-xl border p-3 text-sm"/><input type="number" min="0.001" step="0.001" placeholder="وزن العينة الإجمالي بالكيلو (اختياري)" value={form.weighedWeightKg} onChange={e=>setForm({...form,weighedWeightKg:e.target.value})} className="rounded-xl border p-3 text-sm"/><p className="text-xs leading-6 text-slate-500 sm:col-span-2">يمكنك ترك حقول الوزن فارغة. عند إدخالها، اكتب عدد الأسماك التي وزنتها ووزنها الإجمالي؛ سيُقدّر وزن النفوق الكلي من متوسط وزن العينة.</p><input maxLength={200} placeholder="سبب محتمل (اختياري)" value={form.suspectedCause} onChange={e=>setForm({...form,suspectedCause:e.target.value})} className="rounded-xl border p-3 text-sm"/>
       </>}
       <textarea rows={2} maxLength={1500} placeholder="ملاحظات" value={form.notes} onChange={e=>setForm({...form,notes:e.target.value})} className="rounded-xl border p-3 text-sm sm:col-span-2"/>
-      <button disabled={busy||(kind!=="water"&&!activeCycles.length)||(kind==="water"&&!ponds.length)} className="rounded-xl bg-teal-700 px-4 py-3 text-sm font-black text-white disabled:opacity-50">{busy?"جارٍ الحفظ…":"حفظ السجل"}</button>
+      <button disabled={busy||(kind!=="water"&&!activeCycles.length)||(kind==="water"&&!ponds.length)} className="rounded-xl bg-blue-700 px-4 py-3 text-sm font-black text-white disabled:opacity-50">{busy?"جارٍ الحفظ…":"حفظ السجل"}</button>
      </form>
     </section>
     <section className="grid gap-4 lg:grid-cols-3">
