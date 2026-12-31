@@ -128,8 +128,8 @@ export default function CyclesPage() {
       <AppNav />
       <header className="page-header border-b border-slate-100 bg-white">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-4">
-          <div className="flex items-center gap-3"><div className="grid h-11 w-11 place-items-center rounded-2xl bg-teal-700 text-white"><Fish size={22}/></div><div><h1 className="font-black">دورات التربية</h1><p className="text-xs text-slate-500">متابعة دفعات الأسماك ومواعيد الحصاد</p></div></div>
-          <div className="flex items-center gap-2"><Link href="/operations" className="rounded-xl bg-teal-50 px-3 py-2 text-sm font-bold text-teal-800">سجلات التشغيل</Link><Link href="/" className="flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm font-bold"><ArrowRight size={16}/> لوحة المزارع</Link></div>
+          <div className="flex items-center gap-3"><div className="grid h-11 w-11 place-items-center rounded-2xl bg-blue-700 text-white"><Fish size={22}/></div><div><h1 className="font-black">دورات التربية</h1><p className="text-xs text-slate-500">متابعة دفعات الأسماك ومواعيد الحصاد</p></div></div>
+          <div className="flex items-center gap-2"><Link href="/operations" className="rounded-xl bg-blue-50 px-3 py-2 text-sm font-bold text-blue-800">سجلات التشغيل</Link><Link href="/" className="flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm font-bold"><ArrowRight size={16}/> لوحة المزارع</Link></div>
         </div>
       </header>
       <div className="mx-auto max-w-6xl space-y-5 px-4 py-6">
@@ -140,18 +140,18 @@ export default function CyclesPage() {
           <div className="flex flex-wrap gap-2">
             {farms.length > 1 && <select value={farmId} onChange={e=>setFarmId(e.target.value)} className="rounded-xl border border-slate-200 px-3 py-2 text-sm">{farms.map(f=><option key={f.id} value={f.id}>{f.name}</option>)}</select>}
             <button onClick={()=>load(farmId).catch(e=>setError(e.message))} className="rounded-xl border border-slate-200 p-2.5"><RefreshCw size={17}/></button>
-            <button onClick={startNew} disabled={!ponds.length} className="flex items-center gap-2 rounded-xl bg-teal-700 px-3 py-2 text-sm font-bold text-white disabled:opacity-40"><Plus size={16}/> دورة جديدة</button>
+            <button onClick={startNew} disabled={!ponds.length} className="flex items-center gap-2 rounded-xl bg-blue-700 px-3 py-2 text-sm font-bold text-white disabled:opacity-40"><Plus size={16}/> دورة جديدة</button>
           </div>
         </section>
-        {!farms.length ? <div className="rounded-2xl border border-dashed bg-white p-10 text-center"><p className="font-bold">لا توجد مزرعة مرتبطة بحسابك.</p><Link href="/" className="mt-3 inline-block text-sm text-teal-800 underline">العودة لإضافة مزرعة</Link></div>
-        : !ponds.length ? <div className="rounded-2xl border border-dashed bg-white p-10 text-center"><p className="font-bold">أضف حوضًا أولًا قبل تسجيل دورة التربية.</p><Link href="/" className="mt-3 inline-block text-sm text-teal-800 underline">إدارة الأحواض</Link></div>
-        : !cycles.length ? <div className="rounded-2xl border border-dashed bg-white p-10 text-center"><CalendarDays size={34} className="mx-auto text-slate-300"/><p className="mt-3 font-bold">لا توجد دورات تربية مسجلة بعد.</p><button onClick={startNew} className="mt-4 rounded-xl bg-teal-700 px-4 py-2.5 text-sm font-bold text-white">تسجيل أول دورة</button></div>
+        {!farms.length ? <div className="rounded-2xl border border-dashed bg-white p-10 text-center"><p className="font-bold">لا توجد مزرعة مرتبطة بحسابك.</p><Link href="/" className="mt-3 inline-block text-sm text-blue-800 underline">العودة لإضافة مزرعة</Link></div>
+        : !ponds.length ? <div className="rounded-2xl border border-dashed bg-white p-10 text-center"><p className="font-bold">أضف حوضًا أولًا قبل تسجيل دورة التربية.</p><Link href="/" className="mt-3 inline-block text-sm text-blue-800 underline">إدارة الأحواض</Link></div>
+        : !cycles.length ? <div className="rounded-2xl border border-dashed bg-white p-10 text-center"><CalendarDays size={34} className="mx-auto text-slate-300"/><p className="mt-3 font-bold">لا توجد دورات تربية مسجلة بعد.</p><button onClick={startNew} className="mt-4 rounded-xl bg-blue-700 px-4 py-2.5 text-sm font-bold text-white">تسجيل أول دورة</button></div>
         : <div className="grid gap-3 md:grid-cols-2">{cycles.map(c=><article key={c.id} className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
           <div className="flex items-start justify-between gap-3"><div><h3 className="font-black">{c.name}</h3><p className="mt-1 text-xs text-slate-500">{c.pond_name || ponds.find(p=>p.id===c.pond_id)?.name} · {c.species}</p></div><span className={`rounded-full px-3 py-1 text-xs font-bold ${c.status==="active"?"bg-emerald-50 text-emerald-700":c.status==="completed"?"bg-sky-50 text-sky-700":"bg-slate-100 text-slate-600"}`}>{statusText[c.status]}</span></div>
           <div className="mt-4 grid grid-cols-2 gap-2"><div className="rounded-xl bg-slate-50 p-3"><p className="text-xs text-slate-400">عدد الزريعة عند البداية</p><p className="mt-1 font-black">{Number(c.initial_fish_count).toLocaleString("ar-EG")} سمكة</p></div><div className="rounded-xl bg-slate-50 p-3"><p className="text-xs text-slate-400">متوسط الوزن الابتدائي</p><p className="mt-1 font-black">{c.initial_avg_weight_g == null ? "—" : Number(c.initial_avg_weight_g).toLocaleString("ar-EG")+" جم"}</p></div></div>
           <div className="mt-3 flex flex-wrap gap-3 text-xs text-slate-500"><span>بدء الدورة: {String(c.stocking_date).slice(0,10)}</span><span>الحصاد المتوقع: {c.expected_harvest_date ? String(c.expected_harvest_date).slice(0,10) : "غير محدد"}</span></div>
           {c.notes && <p className="mt-3 text-xs leading-5 text-slate-500">{c.notes}</p>}
-          <div className="mt-4 flex justify-end border-t pt-3"><button onClick={()=>startEdit(c)} className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-bold text-teal-800 hover:bg-teal-50"><Pencil size={15}/> تعديل الدورة</button></div>
+          <div className="mt-4 flex justify-end border-t pt-3"><button onClick={()=>startEdit(c)} className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-bold text-blue-800 hover:bg-blue-50"><Pencil size={15}/> تعديل الدورة</button></div>
         </article>)}</div>}
       </div>
       {open && <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-slate-950/50 p-4"><form onSubmit={save} className="my-5 w-full max-w-xl space-y-3 rounded-3xl bg-white p-5 shadow-2xl">
@@ -163,7 +163,7 @@ export default function CyclesPage() {
         <div className="grid grid-cols-2 gap-3"><div><label className="mb-1 block text-xs text-slate-500">عدد الزريعة</label><input required type="number" min="0" step="1" value={form.initialFishCount} onChange={e=>setForm({...form,initialFishCount:e.target.value})} className="w-full rounded-xl border p-3 text-sm"/></div><div><label className="mb-1 block text-xs text-slate-500">متوسط الوزن (جم)</label><input type="number" min="0" step="0.01" value={form.initialAvgWeightG} onChange={e=>setForm({...form,initialAvgWeightG:e.target.value})} className="w-full rounded-xl border p-3 text-sm"/></div></div>
         <select value={form.status} onChange={e=>setForm({...form,status:e.target.value as Form["status"]})} className="w-full rounded-xl border p-3 text-sm"><option value="active">نشطة</option><option value="completed">مكتملة</option><option value="cancelled">ملغاة</option></select>
         <textarea rows={3} maxLength={2000} value={form.notes} onChange={e=>setForm({...form,notes:e.target.value})} placeholder="ملاحظات" className="w-full rounded-xl border p-3 text-sm"/>
-        <button disabled={busy} className="w-full rounded-xl bg-teal-700 py-3 font-bold text-white disabled:opacity-50">{busy?"جارٍ الحفظ…":"حفظ دورة التربية"}</button>
+        <button disabled={busy} className="w-full rounded-xl bg-blue-700 py-3 font-bold text-white disabled:opacity-50">{busy?"جارٍ الحفظ…":"حفظ دورة التربية"}</button>
       </form></div>}
     </main>
   );
