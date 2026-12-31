@@ -3,11 +3,11 @@ import "./globals.css";
 import PwaRegister from "./pwa-register";
 
 export const metadata: Metadata = {
-  title: "حوضي الذكي | إدارة المزارع السمكية",
+  title: "مزرعتي السمكية | إدارة المزارع السمكية",
   description: "منصة ذكية لإدارة وتشغيل مزرعة الدكتور صالح السمكية ومتابعة الأحواض والإنتاج والتكاليف.",
-  applicationName: "حوضي الذكي",
+  applicationName: "مزرعتي السمكية",
   manifest: "/manifest.webmanifest",
-  appleWebApp: { capable: true, title: "حوضي الذكي", statusBarStyle: "default" },
+  appleWebApp: { capable: true, title: "مزرعتي السمكية", statusBarStyle: "default" },
   icons: { icon: "/icons/icon.svg", shortcut: "/icons/icon.svg" },
 };
 
