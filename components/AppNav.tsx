@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { LayoutDashboard, Waves, Fish, Droplets, Cpu, Package, BarChart3, ClipboardList, Menu, X, ChevronLeft } from "lucide-react";
+import AssistantChat from "@/components/AssistantChat";
 
 const groups = [
   { title: "إدارة المزرعة", links: [
@@ -52,5 +53,6 @@ export default function AppNav() {
       </nav>
       <div className="sidebar-footer"><span className="sidebar-footer-icon"><Fish size={17}/></span><span><b>إدارة أذكى لمزرعتك</b><small>كل أدوات التشغيل في مكان واحد</small></span></div>
     </aside>
+    <AssistantChat />
   </>;
 }
