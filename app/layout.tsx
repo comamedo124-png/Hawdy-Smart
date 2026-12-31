@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import "./globals.css";
-import FarmAssistant from "@/components/FarmAssistant";
 
 export const metadata: Metadata = {
   title: "حوضي الذكي | إدارة المزارع السمكية",
@@ -8,5 +7,5 @@ export const metadata: Metadata = {
   applicationName: "حوضي الذكي",
 };
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="ar" dir="rtl"><body>{children}<FarmAssistant/></body></html>;
+  return <html lang="ar" dir="rtl"><body>{children}</body></html>;
 }
