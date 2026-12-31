@@ -134,3 +134,35 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
  main .page-header{border-radius:16px}
 }
 @media(min-width:761px){main .mx-auto.max-w-7xl{padding-top:28px;padding-bottom:32px}}
+
+
+/* Floating fish-farm AI assistant */
+.farm-assistant-launcher{position:fixed;z-index:80;left:22px;bottom:22px;display:flex;align-items:center;gap:9px;padding:13px 17px;border:0;border-radius:999px;background:linear-gradient(135deg,#1748a5,#2875e8);color:#fff;font-size:12px;font-weight:800;box-shadow:0 12px 34px rgba(29,78,216,.28);transition:transform .2s,box-shadow .2s}
+.farm-assistant-launcher:hover{transform:translateY(-2px);box-shadow:0 16px 38px rgba(29,78,216,.34)}
+.farm-assistant-launcher i,.farm-assistant-header small span{width:7px;height:7px;border-radius:50%;background:#86efac;box-shadow:0 0 0 3px rgba(134,239,172,.16)}
+.farm-assistant-panel{position:fixed;z-index:81;left:22px;bottom:84px;width:min(380px,calc(100vw - 28px));height:min(560px,calc(100dvh - 120px));display:flex;flex-direction:column;overflow:hidden;border:1px solid #dbe6f5;border-radius:22px;background:#fff;box-shadow:0 24px 75px rgba(15,35,65,.22);animation:farmChatIn .2s ease-out}
+.farm-assistant-minimized{height:66px}
+@keyframes farmChatIn{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+.farm-assistant-header{display:flex;align-items:center;gap:10px;padding:13px 14px;background:linear-gradient(115deg,#123568,#1d4ed8);color:#fff;flex:none}
+.farm-assistant-avatar{display:grid;place-items:center;width:38px;height:38px;border-radius:13px;background:rgba(255,255,255,.15);color:#dbeafe}
+.farm-assistant-heading{display:grid;gap:3px;flex:1}
+.farm-assistant-heading strong{font-size:12px;font-weight:900}
+.farm-assistant-header small{display:flex;align-items:center;gap:7px;color:#dbeafe;font-size:10px}
+.farm-assistant-header small span{width:6px;height:6px}
+.farm-assistant-header>button{display:grid;place-items:center;width:30px;height:30px;border:0;border-radius:9px;background:rgba(255,255,255,.12);color:#fff}
+.farm-assistant-messages{display:flex;flex:1;flex-direction:column;gap:12px;overflow-y:auto;padding:14px;background:radial-gradient(circle at 90% 0%,#eff6ff,transparent 35%),#f8faff}
+.farm-assistant-note{padding:10px 12px;border:1px solid #dbeafe;border-radius:12px;background:#eff6ff;color:#526984;font-size:10px;line-height:1.8}
+.farm-chat-row{display:flex;align-items:flex-end;gap:7px;max-width:94%}
+.farm-chat-row p{margin:0;padding:10px 12px;border-radius:15px;font-size:12px;line-height:1.85;white-space:pre-wrap;overflow-wrap:anywhere}
+.farm-chat-bot p{border:1px solid #e3ebf5;border-bottom-right-radius:5px;background:#fff;color:#263e59}
+.farm-chat-user{align-self:flex-end}
+.farm-chat-user p{border-bottom-left-radius:5px;background:#1d4ed8;color:#fff}
+.farm-chat-mini-avatar{display:grid;place-items:center;width:25px;height:25px;flex:none;border-radius:9px;background:#dbeafe;color:#1d4ed8}
+.farm-chat-typing{display:flex;align-items:center;gap:7px;color:#71839a!important}
+.farm-assistant-error{padding:8px 13px;background:#fff1f2;color:#be123c;font-size:10px;line-height:1.6}
+.farm-assistant-compose{display:flex;align-items:center;gap:8px;padding:11px;border-top:1px solid #e8eef6;background:#fff}
+.farm-assistant-compose input{flex:1;width:0;min-height:42px;padding:9px 12px;border:1px solid #dce6f2;border-radius:13px;background:#f8faff;font-size:11px;outline:none}
+.farm-assistant-compose button{display:grid;place-items:center;width:42px;height:42px;border:0;border-radius:13px;background:#1d4ed8;color:#fff}
+.farm-assistant-compose button:disabled{opacity:.4}
+.farm-assistant-footnote{display:flex;justify-content:center;align-items:center;gap:5px;padding:0 10px 9px;background:#fff;color:#93a2b6;font-size:9px}
+@media(max-width:760px){.farm-assistant-launcher{left:12px;bottom:14px;padding:12px 14px}.farm-assistant-panel{left:10px;bottom:76px;width:calc(100vw - 20px);height:min(570px,calc(100dvh - 100px));border-radius:19px}}
