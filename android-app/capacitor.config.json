@@ -2,9 +2,5 @@
   "appId": "com.hawdy.smart",
   "appName": "مزرعتي السمكية",
   "webDir": "www",
-  "server": {
-    "url": "https://hawdy-smart-git-main-kmutari373-8165s-projects.vercel.app",
-    "cleartext": false,
-    "androidScheme": "https"
-  }
+  "androidScheme": "https"
 }
