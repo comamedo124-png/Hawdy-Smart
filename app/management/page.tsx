@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import AppNav from "@/components/AppNav";
 import FarmAssistant from "@/components/FarmAssistant";
-import { Activity, AlertTriangle, ArrowUpLeft, BarChart3, CalendarClock, ClipboardList, Droplets, Fish, Package, RefreshCw, Scale, TrendingDown, Wheat } from "lucide-react";
+import { Activity, AlertTriangle, ArrowUpLeft, BarChart3, CalendarClock, ClipboardList, Cpu, Droplets, Fish, Package, RefreshCw, Scale, TrendingDown, Wheat } from "lucide-react";
 
 type Farm={id:string;name:string};
 type Pond={id:string;name:string;status:string;area_m2:number|string|null};
