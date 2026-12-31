@@ -69,7 +69,7 @@ export default function OperationsPage(){
  const tabs:[Kind,string,string][]=[["feed","تسجيل الأعلاف","سجل كميات العلف"],["water","جودة المياه","القراءات والتحاليل"],["mortality","النفوق","متابعة الفاقد"]];
  return <main dir="rtl" className="min-h-screen bg-[#f4f8f7] text-slate-800">
       <AppNav />
-  <header className="border-b bg-white"><div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4">
+  <header className="page-header border-b bg-white"><div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4">
    <div className="flex items-center gap-3"><div className="grid h-11 w-11 place-items-center rounded-2xl bg-teal-700 text-white"><Fish/></div><div><h1 className="font-black">سجلات التشغيل</h1><p className="text-xs text-slate-500">الأعلاف · جودة المياه · النفوق</p></div></div>
    <Link href="/" className="flex items-center gap-2 rounded-xl border px-3 py-2 text-sm font-bold"><ArrowRight size={16}/> لوحة المزرعة</Link>
   </div></header>
