@@ -45,6 +45,41 @@ export async function POST(request: NextRequest) {
       INSERT INTO water_measurements (pond_id,measured_at,temperature_c,dissolved_oxygen_mg_l,ph,ammonia_mg_l,nitrite_mg_l,salinity_ppt,measured_by,notes)
       SELECT pond_id,measured_at,temperature_c,dissolved_oxygen_mg_l,ph,ammonia_mg_l,nitrite_mg_l,salinity_ppt,'حساس آلي','تم الاستقبال عبر بوابة الحساسات'
       FROM saved RETURNING id
+    ), evaluated AS (
+      SELECT s.farm_id,s.pond_id,t.metric,t.severity,t.min_value,t.max_value,
+        CASE t.metric
+          WHEN 'temperature_c' THEN s.temperature_c
+          WHEN 'dissolved_oxygen_mg_l' THEN s.dissolved_oxygen_mg_l
+          WHEN 'ph' THEN s.ph
+          WHEN 'ammonia_mg_l' THEN s.ammonia_mg_l
+          WHEN 'nitrite_mg_l' THEN s.nitrite_mg_l
+          WHEN 'salinity_ppt' THEN s.salinity_ppt
+        END AS actual_value
+      FROM saved s JOIN sensor_thresholds t ON t.pond_id=s.pond_id AND t.farm_id=s.farm_id AND t.enabled=true
+    ), raised AS (
+      INSERT INTO farm_alerts(farm_id,pond_id,alert_type,severity,title,message)
+      SELECT farm_id,pond_id,'sensor_threshold_'||metric,severity,
+        CASE metric WHEN 'temperature_c' THEN 'تنبيه درجة حرارة المياه'
+          WHEN 'dissolved_oxygen_mg_l' THEN 'تنبيه الأكسجين الذائب'
+          WHEN 'ph' THEN 'تنبيه الرقم الهيدروجيني'
+          WHEN 'ammonia_mg_l' THEN 'تنبيه الأمونيا'
+          WHEN 'nitrite_mg_l' THEN 'تنبيه النتريت'
+          ELSE 'تنبيه الملوحة' END,
+        'القراءة الحالية '||actual_value::text||' خارج الحدود المحددة ('||
+        COALESCE(min_value::text,'—')||' إلى '||COALESCE(max_value::text,'—')||').'
+      FROM evaluated e WHERE actual_value IS NOT NULL
+        AND ((min_value IS NOT NULL AND actual_value<min_value) OR (max_value IS NOT NULL AND actual_value>max_value))
+        AND NOT EXISTS (SELECT 1 FROM farm_alerts a WHERE a.farm_id=e.farm_id AND a.pond_id=e.pond_id
+          AND a.alert_type='sensor_threshold_'||e.metric AND a.resolved_at IS NULL)
+      RETURNING id
+    ), resolved AS (
+      UPDATE farm_alerts a SET resolved_at=now()
+      FROM evaluated e WHERE a.farm_id=e.farm_id AND a.pond_id=e.pond_id
+        AND a.alert_type='sensor_threshold_'||e.metric AND a.resolved_at IS NULL
+        AND e.actual_value IS NOT NULL
+        AND (e.min_value IS NULL OR e.actual_value>=e.min_value)
+        AND (e.max_value IS NULL OR e.actual_value<=e.max_value)
+      RETURNING a.id
     ), seen AS (
       UPDATE sensor_devices SET last_seen_at=now(),updated_at=now()
       WHERE id IN (SELECT device_id FROM saved) RETURNING id
