@@ -46,9 +46,9 @@ export default function OperationsPage(){
  },[]);
  useEffect(()=>{let alive=true;try{const saved=JSON.parse(localStorage.getItem("hawdy-water-pending")||"[]");if(Array.isArray(saved))setPendingWater(saved);}catch{};(async()=>{try{
   const f=await api<{data:Farm[]}>("/api/farms");if(!alive)return;
-  setFarms(f.data||[]);const first=f.data?.[0]?.id||"";setFarmId(first);
+  setFarms(f.data||[]);localStorage.setItem("hawdy-farms-cache",JSON.stringify(f.data||[]));const first=f.data?.[0]?.id||"";setFarmId(first);
   if(first)await refresh(first);
- }catch(e){if(alive)setError(e instanceof Error?e.message:"تعذر تحميل البيانات")}
+ }catch(e){if(alive){try{const cf=JSON.parse(localStorage.getItem("hawdy-farms-cache")||"[]");const cp=JSON.parse(localStorage.getItem("hawdy-ponds-cache")||"[]");const cc=JSON.parse(localStorage.getItem("hawdy-cycles-cache")||"[]");if(cf.length){setFarms(cf);setFarmId(cf[0].id);setPonds(cp);setCycles(cc);setKind("water");setNotice("وضع التسجيل دون اتصال جاهز. اختر الحوض وسجّل القراءة؛ ستتم المزامنة عند عودة الإنترنت.");setError("");}else setError("افتح صفحة سجلات التشغيل مرة واحدة مع الإنترنت قبل استخدامها دون اتصال.");}catch{setError(e instanceof Error?e.message:"تعذر تحميل البيانات")}}}
  finally{if(alive)setLoading(false)}})();return()=>{alive=false}},[refresh]);
  useEffect(()=>{if(!loading&&farmId&&navigator.onLine)refresh(farmId).catch(e=>setError(e.message))},[farmId,loading,refresh]);
  useEffect(()=>{if(!farmId)return;const sync=async()=>{if(!navigator.onLine)return;let q:any[]=[];try{q=JSON.parse(localStorage.getItem("hawdy-water-pending")||"[]")}catch{}if(!q.length)return;const left=[];for(const item of q){try{await api("/api/operations",{method:"POST",body:JSON.stringify(item)});}catch{left.push(item);}}localStorage.setItem("hawdy-water-pending",JSON.stringify(left));setPendingWater(left);if(left.length<q.length){setNotice(`تمت مزامنة ${q.length-left.length} قراءة مياه محفوظة دون اتصال.`);await refresh(farmId);}};window.addEventListener("online",sync);if(navigator.onLine)sync();return()=>window.removeEventListener("online",sync)},[farmId,refresh]);
@@ -65,7 +65,7 @@ export default function OperationsPage(){
    if(kind==="water"&&!navigator.onLine){const next=[...pendingWater,payload];localStorage.setItem("hawdy-water-pending",JSON.stringify(next));setPendingWater(next);setNotice("تم حفظ القراءة على هذا الهاتف دون إنترنت. ستُرسل تلقائيًا عند عودة الاتصال.");}
    else {await api("/api/operations",{method:"POST",body:JSON.stringify(payload)});await refresh(farmId);setNotice("تم حفظ السجل وتحديث البيانات من قاعدة البيانات.");}
    setForm({...empty,pondId:ponds[0]?.id||"",cycleId:activeCycles[0]?.id||""});
-  }catch(err){setError(err instanceof Error?err.message:"تعذر حفظ السجل")}
+  }catch(err){if(kind==="water"&&(err instanceof TypeError||!navigator.onLine)){const next=[...pendingWater,payload];localStorage.setItem("hawdy-water-pending",JSON.stringify(next));setPendingWater(next);setNotice("تعذر الاتصال بالخادم؛ تم الاحتفاظ بالقراءة على الهاتف وستتم مزامنتها عند عودة الاتصال.");setForm({...empty,pondId:ponds[0]?.id||"",cycleId:activeCycles[0]?.id||""});}else setError(err instanceof Error?err.message:"تعذر حفظ السجل")}
   finally{setBusy(false)}
  }
  if(loading)return <main dir="rtl" className="grid min-h-screen place-items-center bg-slate-50"><RefreshCw className="animate-spin"/> جارٍ تحميل سجلات التشغيل…</main>;
