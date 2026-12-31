@@ -28,7 +28,7 @@ export async function GET(request: NextRequest) {
       ORDER BY f.fed_at DESC LIMIT 100`,
     sql`SELECT w.id, w.pond_id, p.name AS pond_name, w.measured_at,
       w.temperature_c, w.dissolved_oxygen_mg_l, w.ph, w.ammonia_mg_l,
-      w.nitrite_mg_l, w.salinity_ppt, w.measured_by, w.notes
+      w.nitrite_mg_l, w.salinity_ppt, w.ec_ms_cm, w.turbidity_ntu, w.measured_by, w.notes
       FROM water_measurements w JOIN ponds p ON p.id=w.pond_id
       WHERE p.farm_id=${farmId} ORDER BY w.measured_at DESC LIMIT 100`,
     sql`SELECT m.id, m.cycle_id, c.name AS cycle_name, p.name AS pond_name,
@@ -79,23 +79,25 @@ export async function POST(request: NextRequest) {
   if (type === "water") {
     const pondId = typeof body.pondId === "string" ? body.pondId : "";
     const temperature = num(body.temperatureC), oxygen = num(body.dissolvedOxygenMgL);
-    const ph = num(body.ph), ammonia = num(body.ammoniaMgL), nitrite = num(body.nitriteMgL), salinity = num(body.salinityPpt);
-    const values = [temperature, oxygen, ph, ammonia, nitrite, salinity];
+    const ph = num(body.ph), ammonia = num(body.ammoniaMgL), nitrite = num(body.nitriteMgL), salinity = num(body.salinityPpt), ec = num(body.ecMsCm), turbidity = num(body.turbidityNtu);
+    const values = [temperature, oxygen, ph, ammonia, nitrite, salinity, ec, turbidity];
+    const measuredAt = body.measuredAt ? new Date(body.measuredAt) : new Date();
     if (!pondId || values.every(v => v === null) || !values.every(finite) ||
         (temperature !== null && (temperature < -2 || temperature > 50)) ||
         (oxygen !== null && (oxygen < 0 || oxygen > 50)) ||
         (ph !== null && (ph < 0 || ph > 14)) ||
         (ammonia !== null && ammonia < 0) || (nitrite !== null && nitrite < 0) ||
-        (salinity !== null && salinity < 0)) {
+        (salinity !== null && salinity < 0) || (ec !== null && (ec < 0 || ec > 200)) ||
+        (turbidity !== null && (turbidity < 0 || turbidity > 100000)) || !Number.isFinite(measuredAt.getTime()) || measuredAt.getTime() > Date.now()+300000 || measuredAt.getTime() < Date.now()-30*86400000) {
       return NextResponse.json({ error: "أدخل قراءة واحدة على الأقل وتأكد من صحة القيم" }, { status: 400 });
     }
     const rows = await sql`INSERT INTO water_measurements
-      (pond_id, temperature_c, dissolved_oxygen_mg_l, ph, ammonia_mg_l, nitrite_mg_l, salinity_ppt, measured_by, notes)
-      SELECT p.id, ${temperature}, ${oxygen}, ${ph}, ${ammonia}, ${nitrite}, ${salinity},
+      (pond_id, measured_at, temperature_c, dissolved_oxygen_mg_l, ph, ammonia_mg_l, nitrite_mg_l, salinity_ppt, ec_ms_cm, turbidity_ntu, measured_by, notes)
+      SELECT p.id, ${measuredAt.toISOString()}, ${temperature}, ${oxygen}, ${ph}, ${ammonia}, ${nitrite}, ${salinity}, ${ec}, ${turbidity},
         ${typeof body.measuredBy === "string" ? body.measuredBy.slice(0,120) : null},
         ${typeof body.notes === "string" ? body.notes.slice(0,1500) : null}
       FROM ponds p WHERE p.id=${pondId} AND p.farm_id=${farmId} AND p.status <> 'inactive'
-      RETURNING id, pond_id, measured_at, temperature_c, dissolved_oxygen_mg_l, ph, ammonia_mg_l, nitrite_mg_l, salinity_ppt, measured_by, notes`;
+      RETURNING id, pond_id, measured_at, temperature_c, dissolved_oxygen_mg_l, ph, ammonia_mg_l, nitrite_mg_l, salinity_ppt, ec_ms_cm, turbidity_ntu, measured_by, notes`;
     if (!firstRow(rows)) return NextResponse.json({ error: "الحوض غير موجود أو غير نشط في هذه المزرعة" }, { status: 404 });
     return NextResponse.json({ data: firstRow(rows) }, { status: 201 });
   }
