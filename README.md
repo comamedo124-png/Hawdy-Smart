@@ -1,4 +1,4 @@
-# حوضي الذكي | Hawdy Smart
+# مزرعتي السمكية | My Fish Farm
 
 منصة مستقلة لإدارة المزارع السمكية، مبنية باستخدام Next.js 14 وTypeScript وTailwind CSS.
 
