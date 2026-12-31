@@ -11,7 +11,7 @@ export async function GET() {
   const token = cookieStore.get("hawdy_session")?.value;
   if (!token) return NextResponse.json({ error: "يلزم تسجيل الدخول" }, { status: 401 });
 
-  const hash = createHash("sha256").update(token).digest("hex");
+  const hash = createHash("sha256").update(token as string).digest("hex");
   const sql = getDb();
   const rows = await sql`
     SELECT f.id, f.name, f.location, f.area_feddan, m.role
@@ -36,7 +36,7 @@ export async function POST(request: NextRequest) {
   if (!name || name.length > 160 || (location && location.length > 200)) {
     return NextResponse.json({ error: "اسم المزرعة مطلوب وبحد أقصى 160 حرفًا" }, { status: 400 });
   }
-  if (area !== null && (!Number.isFinite(area) || area < 0)) {
+  if (area !== null && (!Number.isFinite(area) || Number(area) < 0)) {
     return NextResponse.json({ error: "المساحة غير صحيحة" }, { status: 400 });
   }
 
