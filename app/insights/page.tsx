@@ -45,8 +45,8 @@ export default function InsightsPage(){
  return <main dir="rtl" className="min-h-screen bg-[#f4f8f7] text-slate-800">
       <AppNav />
   <header className="page-header border-b bg-white"><div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-4">
-   <div className="flex items-center gap-3"><div className="grid h-11 w-11 place-items-center rounded-2xl bg-teal-700 text-white"><Activity/></div><div><h1 className="font-black">مركز التحليلات</h1><p className="text-xs text-slate-500">ملخص الأداء التشغيلي والمالي للمزرعة</p></div></div>
-   <div className="flex items-center gap-2"><Link href="/operations" className="rounded-xl bg-teal-50 px-3 py-2 text-sm font-bold text-teal-800">سجلات التشغيل</Link><Link href="/" className="flex items-center gap-1 rounded-xl border px-3 py-2 text-sm font-bold"><ArrowRight size={15}/> لوحة المزرعة</Link></div>
+   <div className="flex items-center gap-3"><div className="grid h-11 w-11 place-items-center rounded-2xl bg-blue-700 text-white"><Activity/></div><div><h1 className="font-black">مركز التحليلات</h1><p className="text-xs text-slate-500">ملخص الأداء التشغيلي والمالي للمزرعة</p></div></div>
+   <div className="flex items-center gap-2"><Link href="/operations" className="rounded-xl bg-blue-50 px-3 py-2 text-sm font-bold text-blue-800">سجلات التشغيل</Link><Link href="/" className="flex items-center gap-1 rounded-xl border px-3 py-2 text-sm font-bold"><ArrowRight size={15}/> لوحة المزرعة</Link></div>
   </div></header>
   <div className="mx-auto max-w-7xl space-y-5 px-4 py-6">
    {error&&<div className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{error}</div>}
@@ -76,5 +76,5 @@ export default function InsightsPage(){
   </div>
  </main>
 }
-function Kpi({icon,label,value,hint}:{icon:React.ReactNode;label:string;value:string;hint:string}){return <div className="rounded-2xl border bg-white p-5"><div className="flex items-center justify-between text-sm text-slate-500">{label}<span className="text-teal-700">{icon}</span></div><p className="mt-3 text-2xl font-black">{value}</p><p className="mt-1 text-xs text-slate-400">{hint}</p></div>}
+function Kpi({icon,label,value,hint}:{icon:React.ReactNode;label:string;value:string;hint:string}){return <div className="rounded-2xl border bg-white p-5"><div className="flex items-center justify-between text-sm text-slate-500">{label}<span className="text-blue-700">{icon}</span></div><p className="mt-3 text-2xl font-black">{value}</p><p className="mt-1 text-xs text-slate-400">{hint}</p></div>}
 function Records({title,rows,fields,labels}:{title:string;rows:Row[];fields:string[];labels:string[]}){return <div className="rounded-2xl border bg-white p-5"><h3 className="mb-3 font-black">{title}</h3>{rows.length?<div className="overflow-x-auto"><table className="w-full min-w-[420px] text-right text-xs"><thead><tr className="border-b text-slate-400">{labels.map(x=><th key={x} className="px-2 py-2 font-medium">{x}</th>)}</tr></thead><tbody>{rows.map(r=><tr key={String(r.id)} className="border-b last:border-0">{fields.map((f,i)=><td key={f} className="px-2 py-3">{f.includes("date")?dt(r[f]):f.includes("amount")||f.includes("total")?money(r[f]):r[f]==null?"—":String(r[f])}</td>)}</tr>)}</tbody></table></div>:<p className="text-sm text-slate-400">لا توجد سجلات بعد.</p>}</div>}
