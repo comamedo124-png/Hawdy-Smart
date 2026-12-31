@@ -152,13 +152,13 @@ export default function Home() {
 
   return (
     <main dir="rtl" className="min-h-screen bg-[#f4f8f7] text-slate-800">
+      <AppNav />
       <header className="border-b border-slate-100 bg-white">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-6">
           <div className="flex items-center gap-3"><div className="grid h-11 w-11 place-items-center rounded-2xl bg-gradient-to-br from-teal-600 to-emerald-800 text-white"><Fish size={23}/></div><div><h1 className="font-black">حوضي الذكي</h1><p className="text-[11px] text-slate-500">لوحة إدارة المزارع السمكية</p></div></div>
           <div className="flex items-center gap-2"><button onClick={async()=>{try{await loadFarms();if(farmId)await loadPonds(farmId);}catch(e){setError(e instanceof Error?e.message:"تعذر التحديث");}}} className="rounded-xl border border-slate-200 p-2.5 text-slate-600" title="تحديث"><RefreshCw size={17}/></button><button disabled={busy} onClick={logout} className="flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2.5 text-xs font-bold text-slate-600"><LogOut size={16}/> خروج</button></div>
         </div>
       </header>
-      <AppNav />
       <div className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6">
         {error && <div className="flex items-start gap-2 rounded-xl border border-rose-100 bg-rose-50 p-3 text-sm text-rose-700"><AlertCircle size={18} className="mt-0.5 shrink-0"/>{error}<button onClick={()=>setError("")} className="mr-auto"><X size={16}/></button></div>}
         {message && <div className="flex items-center gap-2 rounded-xl border border-emerald-100 bg-emerald-50 p-3 text-sm text-emerald-800"><CheckCircle2 size={17}/>{message}<button onClick={()=>setMessage("")} className="mr-auto"><X size={16}/></button></div>}
