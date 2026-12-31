@@ -43,7 +43,7 @@ export async function POST(request: NextRequest) {
   const cookieStore = await cookies();
   const token = cookieStore.get("hawdy_session")?.value;
   if (!token) return NextResponse.json({ error: "يلزم تسجيل الدخول" }, { status: 401 });
-  const hash = createHash("sha256").update(token).digest("hex");
+  const hash = createHash("sha256").update(token as string).digest("hex");
   const sql = getDb();
 
   // Farm creation and owner membership are committed as one database statement.
