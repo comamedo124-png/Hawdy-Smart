@@ -32,7 +32,10 @@ export default function Home() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [authenticated, setAuthenticated] = useState(false);
-  const [authMode, setAuthMode] = useState<"setup" | "login">("setup");
+  const [authMode, setAuthMode] = useState<"setup" | "login">("login");
+  const [showForgotHelp, setShowForgotHelp] = useState(false);
+  const [newPassword, setNewPassword] = useState("");
+  const [passwordBusy, setPasswordBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [authForm, setAuthForm] = useState({ fullName: "", email: "", password: "", farmName: "", location: "" });
@@ -129,6 +132,20 @@ export default function Home() {
     finally { setBusy(false); }
   }
 
+  async function changePassword(event: React.FormEvent) {
+    event.preventDefault();
+    setPasswordBusy(true); setError(""); setMessage("");
+    try {
+      const result = await api<{ message: string }>("/api/account/password", {
+        method: "POST", body: JSON.stringify({ password: newPassword })
+      });
+      setNewPassword("");
+      setMessage(result.message);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "تعذر تحديث كلمة المرور");
+    } finally { setPasswordBusy(false); }
+  }
+
   async function logout() {
     setBusy(true);
     try { await api("/api/logout", { method: "POST" }); setAuthenticated(false); setFarms([]); setPonds([]); setFarmId(""); setAuthMode("login"); }
@@ -143,9 +160,18 @@ export default function Home() {
       <section className="w-full max-w-md rounded-3xl border border-slate-100 bg-white p-8 text-center shadow-xl">
         <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-blue-700 text-white"><Fish size={28}/></div>
         <h1 className="mt-4 text-xl font-black text-slate-900">مزرعتي السمكية</h1>
-        <p className="mt-2 text-sm leading-7 text-slate-500">هذه لوحة خاصة بمزرعة الدكتور صالح. افتح رابط المسؤول السري للوصول إلى بيانات المزرعة.</p>
-        {error && <p className="mt-4 rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}
-        <p className="mt-4 text-xs text-slate-400">الوصول محمي ولا يمكن فتح بيانات المزرعة من هذا العنوان العام.</p>
+        <p className="mt-2 text-sm leading-7 text-slate-500">سجّل الدخول بالبريد وكلمة المرور الخاصة بحساب المسؤول الحالي.</p>
+        <form onSubmit={authenticate} className="mt-6 space-y-3 text-right">
+          <label className="block text-xs font-bold text-slate-600">البريد الإلكتروني</label>
+          <input required type="email" autoComplete="username" value={authForm.email} onChange={e=>setAuthForm({...authForm,email:e.target.value})} placeholder="البريد المسجل للحساب" className="w-full rounded-xl border border-slate-200 p-3 text-sm outline-none focus:border-blue-500"/>
+          <label className="block text-xs font-bold text-slate-600">كلمة المرور</label>
+          <input required type="password" autoComplete="current-password" value={authForm.password} onChange={e=>setAuthForm({...authForm,password:e.target.value})} placeholder="كلمة المرور" className="w-full rounded-xl border border-slate-200 p-3 text-sm outline-none focus:border-blue-500"/>
+          {error && <p className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}
+          <button disabled={busy} className="w-full rounded-xl bg-blue-700 py-3 font-bold text-white disabled:opacity-50">{busy?"جارٍ تسجيل الدخول…":"تسجيل الدخول"}</button>
+        </form>
+        <button type="button" onClick={()=>setShowForgotHelp(v=>!v)} className="mt-4 text-sm font-bold text-blue-700">نسيت كلمة المرور؟</button>
+        {showForgotHelp && <p className="mt-3 rounded-xl bg-blue-50 p-3 text-right text-xs leading-6 text-blue-900">لأمان الحساب، إعادة التعيين تتم من داخل جلسة مسؤول نشطة. إذا كان التطبيق مفتوحًا بالفعل على جهاز آخر، افتح منه قسم «تغيير كلمة المرور». إذا لم تعد لديك أي جلسة نشطة، فلن يعمل هذا الخيار وحده ونحتاج إلى تفعيل تحقق استعادة عبر البريد أولًا.</p>}
+        <p className="mt-4 text-xs text-slate-400">لن يتم إنشاء حساب جديد؛ ستستخدم حساب المالك الحالي.</p>
       </section>
     </main>
   );
@@ -175,6 +201,14 @@ export default function Home() {
         <section className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm sm:p-6">
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3"><div><h3 className="text-lg font-black">المزارع والأحواض</h3><p className="mt-1 text-xs text-slate-400">كل ما يظهر هنا يُقرأ ويُحفظ في قاعدة البيانات الفعلية.</p></div><div className="flex flex-wrap gap-2">{farms.length>1 && <select value={farmId} onChange={e=>setFarmId(e.target.value)} className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm">{farms.map(f=><option key={f.id} value={f.id}>{f.name}</option>)}</select>}<button disabled={!farmId} onClick={openNewPond} className="flex items-center gap-2 rounded-xl bg-blue-700 px-3 py-2 text-xs font-bold text-white disabled:opacity-40"><Plus size={15}/> حوض جديد</button></div></div>
           {!farms.length ? <div className="rounded-2xl border border-dashed border-slate-200 p-10 text-center"><Building2 size={32} className="mx-auto text-slate-300"/><h4 className="mt-3 font-extrabold">لا توجد مزارع مرتبطة بحسابك</h4><p className="mt-1 text-sm text-slate-500">لم يتم إنشاء أي مزرعة تلقائيًا. استخدم زر «مزرعة» لإضافة مزرعتك.</p></div> : !ponds.length ? <div className="rounded-2xl border border-dashed border-slate-200 p-10 text-center"><Waves size={32} className="mx-auto text-slate-300"/><h4 className="mt-3 font-extrabold">لا توجد أحواض مسجلة في هذه المزرعة</h4><p className="mt-1 text-sm text-slate-500">أضف أول حوض لتبدأ تسجيل بياناته الفعلية.</p><button onClick={openNewPond} className="mt-4 rounded-xl bg-blue-700 px-4 py-2.5 text-xs font-bold text-white">إضافة أول حوض</button></div> : <div className="grid gap-3 lg:grid-cols-2">{ponds.map(pond=><article key={pond.id} className="rounded-2xl border border-slate-100 p-4 transition hover:border-blue-200"><div className="flex items-start justify-between gap-3"><div className="flex items-center gap-3"><div className="grid h-11 w-11 place-items-center rounded-xl bg-blue-50 text-blue-800"><Waves size={20}/></div><div><h4 className="font-extrabold">{pond.name}</h4><p className="mt-1 text-xs text-slate-500">{pond.species || "لم يحدد النوع"} · {pond.pond_type}</p></div></div><span className={`rounded-full px-3 py-1 text-[10px] font-bold ${pond.status==="active"?"bg-emerald-50 text-emerald-700":"bg-slate-100 text-slate-600"}`}>{pond.status==="active"?"نشط":pond.status}</span></div><div className="mt-4 grid grid-cols-2 gap-2"><div className="rounded-xl bg-slate-50 p-3"><p className="text-[10px] text-slate-400">المساحة</p><p className="mt-1 text-sm font-bold">{numberText(pond.area_m2)} م²</p></div><div className="rounded-xl bg-slate-50 p-3"><p className="text-[10px] text-slate-400">عمق المياه</p><p className="mt-1 text-sm font-bold">{numberText(pond.water_depth_m)} م</p></div></div>{pond.notes && <p className="mt-3 text-xs leading-5 text-slate-500">{pond.notes}</p>}<div className="mt-3 flex justify-end gap-2 border-t border-slate-100 pt-3"><button onClick={()=>openEditPond(pond)} className="flex items-center gap-1 rounded-lg px-3 py-2 text-xs font-bold text-blue-800 hover:bg-blue-50"><Pencil size={14}/> تعديل</button><button onClick={()=>archivePond(pond.id)} className="flex items-center gap-1 rounded-lg px-3 py-2 text-xs font-bold text-rose-700 hover:bg-rose-50"><Archive size={14}/> أرشفة</button></div></article>)}</div>}
+        </section>
+        <section className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm sm:p-6">
+          <div className="mb-4"><h3 className="text-lg font-black">أمان الحساب</h3><p className="mt-1 text-xs leading-6 text-slate-500">تغيير كلمة مرور حساب المسؤول الحالي دون إنشاء حساب جديد. يتطلب ذلك جلسة مسؤول نشطة.</p></div>
+          <form onSubmit={changePassword} className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
+            <div><label className="mb-2 block text-xs font-bold text-slate-600">كلمة المرور الجديدة (12 حرفًا على الأقل)</label><input required minLength={12} maxLength={200} type="password" autoComplete="new-password" value={newPassword} onChange={e=>setNewPassword(e.target.value)} placeholder="اكتب كلمة مرور قوية وجديدة" className="w-full rounded-xl border border-slate-200 p-3 text-sm outline-none focus:border-blue-500"/></div>
+            <button disabled={passwordBusy} className="rounded-xl bg-blue-700 px-5 py-3 text-sm font-bold text-white disabled:opacity-50">{passwordBusy?"جارٍ التحديث…":"تحديث كلمة المرور"}</button>
+          </form>
+          <p className="mt-3 text-[11px] leading-5 text-slate-400">بعد التحديث، سيتم إنهاء الجلسات الأخرى للحساب والإبقاء على هذه الجلسة فقط.</p>
         </section>
         <p className="pb-5 text-center text-[11px] text-slate-400">مزرعتي السمكية · لا تُعرض أرقام تشغيلية تجريبية على أنها بيانات حقيقية.</p>
       </div>
