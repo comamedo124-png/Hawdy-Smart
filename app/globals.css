@@ -35,3 +35,9 @@ button:disabled{cursor:not-allowed}
 .surface-card{border:1px solid var(--line);border-radius:22px;background:#fff;box-shadow:0 5px 20px rgba(22,61,52,.035)}
 .section-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
 @media(max-width:640px){.farm-hero{border-radius:22px}.farm-hero:after{width:180px;height:180px;bottom:-95px}}
+
+.page-header{background:rgba(255,255,255,.88);border-color:#e4eeeb;box-shadow:0 4px 18px rgba(18,57,48,.025)}
+.page-header>div{min-height:76px}
+.page-header h1{letter-spacing:-.025em;color:#123d36}
+.page-header p{line-height:1.7}
+@media(max-width:640px){.page-header>div{align-items:flex-start;min-height:68px;padding-top:14px;padding-bottom:14px}.page-header a{font-size:11px}.page-header .rounded-xl{border-radius:12px}}
