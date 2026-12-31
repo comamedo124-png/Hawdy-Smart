@@ -1,11 +1,12 @@
 import Link from "next/link";
-import { Activity, Building2, ClipboardList, Droplets, Fish, Package, Scale, LayoutDashboard, Waves } from "lucide-react";
+import { Activity, Building2, ClipboardList, Cpu, Droplets, Fish, Package, Scale, LayoutDashboard, Waves } from "lucide-react";
 
 const links = [
   { href: "/", label: "الأحواض", icon: Building2 },
   { href: "/management", label: "مركز الإدارة", icon: LayoutDashboard },
   { href: "/cycles", label: "دورات التربية", icon: Fish },
   { href: "/operations", label: "التشغيل والمياه", icon: Droplets },
+  { href: "/sensors", label: "الحساسات", icon: Cpu },
   { href: "/harvest", label: "الحصاد", icon: Scale },
   { href: "/resources", label: "المخزون والحسابات", icon: Package },
   { href: "/insights", label: "التحليلات", icon: Activity },
