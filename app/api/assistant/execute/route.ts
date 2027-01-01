@@ -52,9 +52,12 @@ export async function POST(request: NextRequest) {
     ? { ...payload, type: action }
     : payload;
 
+  const forwardedHeaders = new Headers(request.headers);
+  forwardedHeaders.set("content-type", "application/json");
+  forwardedHeaders.delete("content-length");
   const forwarded = new NextRequest(new URL(target, request.url), {
     method: "POST",
-    headers: request.headers,
+    headers: forwardedHeaders,
     body: JSON.stringify(forwardedBody),
   });
 
