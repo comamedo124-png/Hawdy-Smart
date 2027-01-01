@@ -6,7 +6,9 @@
 - Existing routes call a shared tagged-template SQL client from `lib/db.ts`.
 - Existing database access defaults to Neon through `DATABASE_URL`.
 - Assistant chat is a read-only analysis flow today. It reads farm, pond, water, feed and mortality context, then calls an OpenAI-compatible endpoint selected by `AI_BASE_URL`.
-- The UI has an early offline cache and pending water-measurement queue. It is not a complete offline-first application.
+- The UI has an early offline cache and pending water-measurement queue. The operations screen now warns when water readings remain queued, and it avoids re-queuing a record after the server has already accepted it but a later refresh fails. It is not a complete offline-first application.
+- The assistant chat now offers retry after a failed response while keeping the user's existing message in the conversation. Assistant requests remain read-only.
+- The quality workflow no longer configures npm caching because the repository currently has no `package-lock.json`; dependency installation and the subsequent checks must still complete successfully before the build is considered verified.
 - Capacitor configuration points to a local `www` directory, but the current workflow does not build/copy the complete web app before assembling Android.
 
 ## Stage 2 — application and data layers
