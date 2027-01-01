@@ -31,7 +31,7 @@ export async function POST(request: NextRequest) {
   }
 
   const action = body.action as ActionType;
-  if (!(action in handlers)) {
+  if (!Object.prototype.hasOwnProperty.call(handlers, action)) {
     return NextResponse.json({ error: "نوع العملية غير مسموح." }, { status: 400 });
   }
 
