@@ -16,6 +16,8 @@ export default function AssistantChat() {
   ]);
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
+  const [includeFarmData, setIncludeFarmData] = useState(false);
+  const [lastRequestIncludedFarmData, setLastRequestIncludedFarmData] = useState(false);
   const [error, setError] = useState("");
   const scrollRef = useRef<HTMLDivElement>(null);
 
@@ -41,14 +43,14 @@ export default function AssistantChat() {
     if (open && !minimized) scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
   }, [messages, open, minimized]);
 
-  async function requestAssistantReply(history: ChatMessage[]) {
+  async function requestAssistantReply(history: ChatMessage[], shareFarmData = false) {
     if (!farmId || sending || !history.some((message) => message.role === "user")) return;
     setSending(true); setError("");
     try {
       const response = await fetch("/api/assistant/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ farmId, messages: history.slice(-16) }),
+        body: JSON.stringify({ farmId, messages: history.slice(-16), includeFarmData: shareFarmData }),
       });
       const result = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(result.error || "تعذر الاتصال بالمساعد");
@@ -65,12 +67,14 @@ export default function AssistantChat() {
     if (!text || sending || !farmId) return;
     const next: ChatMessage[] = [...messages, { role: "user", content: text }];
     setMessages(next); setInput("");
-    await requestAssistantReply(next);
+    setLastRequestIncludedFarmData(includeFarmData);
+    await requestAssistantReply(next, includeFarmData);
+    setIncludeFarmData(false);
   }
 
   async function retryLastMessage() {
     if (sending || !messages.some((message) => message.role === "user")) return;
-    await requestAssistantReply(messages);
+    await requestAssistantReply(messages, lastRequestIncludedFarmData);
   }
 
   return <>
@@ -92,7 +96,7 @@ export default function AssistantChat() {
       </header>
       {!minimized && <>
         <div className="farm-assistant-messages" ref={scrollRef}>
-          <div className="farm-assistant-note">يمكنك سؤالي عن أحواضك وقراءات المياه وسجلات التشغيل. سأعتمد على بيانات المزرعة المسجلة.</div>
+          <div className="farm-assistant-note">اسألني عن التعلم والاستزراع السمكي والنصائح العامة. بيانات المزرعة لا تُشارك إلا إذا فعّلت الموافقة أدناه لهذه الرسالة.</div>
           {messages.map((message, index) => <div key={index} className={`farm-chat-row ${message.role === "user" ? "farm-chat-user" : "farm-chat-bot"}`}>
             {message.role === "assistant" && <span className="farm-chat-mini-avatar"><Bot size={15}/></span>}
             <p>{message.content}</p>
