@@ -87,7 +87,7 @@ export async function POST(request: NextRequest) {
         AND (
           SELECT COALESCE(SUM(h.harvested_fish_count),0)
           FROM harvest_records h WHERE h.cycle_id=c.id
-        ) >= (SELECT available_fish FROM locked_cycle)
+        ) + ${fishCount} >= (SELECT available_fish FROM locked_cycle)
       RETURNING c.id
     )
     SELECT * FROM inserted
