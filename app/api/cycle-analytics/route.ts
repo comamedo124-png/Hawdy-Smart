@@ -36,6 +36,7 @@ export async function GET(request: NextRequest) {
       COALESCE((SELECT SUM(s.quantity_kg * s.unit_price_egp) FROM sales s WHERE s.cycle_id=c.id),0) AS realized_sales_revenue_egp,
       COALESCE((SELECT SUM(s.quantity_kg) FROM sales s WHERE s.cycle_id=c.id),0) AS sold_weight_kg,
       COALESCE((SELECT SUM(h.harvested_weight_kg) FROM harvest_records h WHERE h.cycle_id=c.id),0) AS recorded_harvest_weight_kg,
+      COALESCE((SELECT SUM(h.harvested_fish_count) FROM harvest_records h WHERE h.cycle_id=c.id),0) AS recorded_harvest_fish_count,
       (SELECT g.average_weight_g FROM growth_samples g WHERE g.cycle_id=c.id ORDER BY g.sampled_at DESC LIMIT 1) AS latest_average_weight_g,
       (SELECT g.sampled_at FROM growth_samples g WHERE g.cycle_id=c.id ORDER BY g.sampled_at DESC LIMIT 1) AS latest_sampled_at,
       (SELECT g.sampled_fish_count FROM growth_samples g WHERE g.cycle_id=c.id ORDER BY g.sampled_at DESC LIMIT 1) AS latest_sample_size,
@@ -50,12 +51,14 @@ export async function GET(request: NextRequest) {
 
   const initialCount = Number(row.initial_fish_count || 0);
   const dead = Number(row.mortality_count || 0);
-  const survivingCount = Math.max(0, initialCount - dead);
+  const harvestedFishCount = Number(row.recorded_harvest_fish_count || 0);
+  const recordedHarvestWeightKg = Number(row.recorded_harvest_weight_kg || 0);
+  const survivingCount = Math.max(0, initialCount - dead - harvestedFishCount);
   const initialWeightG = row.initial_avg_weight_g == null ? null : Number(row.initial_avg_weight_g);
   const latestWeightG = row.latest_average_weight_g == null ? null : Number(row.latest_average_weight_g);
   const initialBiomassKg = initialWeightG === null ? null : initialCount * initialWeightG / 1000;
   const currentBiomassKg = latestWeightG === null ? null : survivingCount * latestWeightG / 1000;
-  const biomassGainKg = initialBiomassKg === null || currentBiomassKg === null ? null : currentBiomassKg - initialBiomassKg;
+  const biomassGainKg = initialBiomassKg === null || currentBiomassKg === null ? null : currentBiomassKg + recordedHarvestWeightKg - initialBiomassKg;
   const previousWeightG = row.previous_average_weight_g == null ? null : Number(row.previous_average_weight_g);
   const previousSampledAt = row.previous_sampled_at ? new Date(row.previous_sampled_at) : null;
   const latestSampledAt = row.latest_sampled_at ? new Date(row.latest_sampled_at) : null;
@@ -69,7 +72,6 @@ export async function GET(request: NextRequest) {
   const otherRecordedExpenses = Number(row.recorded_non_feed_expenses_egp || 0);
   const realizedSalesRevenue = Number(row.realized_sales_revenue_egp || 0);
   const soldWeightKg = Number(row.sold_weight_kg || 0);
-  const recordedHarvestWeightKg = Number(row.recorded_harvest_weight_kg || 0);
   const rationKgPerDay = currentBiomassKg !== null && feedRatePercent !== null
     ? currentBiomassKg * feedRatePercent / 100 : null;
   const harvestBiomassKg = targetWeightG === null ? null : survivingCount * targetWeightG / 1000;
@@ -79,15 +81,15 @@ export async function GET(request: NextRequest) {
   return NextResponse.json({
     data: {
       cycle: { id: row.id, name: row.cycle_name, species: row.species, pondName: row.pond_name, status: row.status, stockingDate: row.stocking_date, expectedHarvestDate: row.expected_harvest_date },
-      population: { initialCount, recordedMortality: dead, estimatedSurvivors: survivingCount },
+      population: { initialCount, recordedMortality: dead, recordedHarvestFishCount: harvestedFishCount, estimatedSurvivors: survivingCount },
       growth: { initialAverageWeightG: initialWeightG, latestAverageWeightG: latestWeightG, latestSampledAt: row.latest_sampled_at, sampleSize: row.latest_sample_size == null ? null : Number(row.latest_sample_size), previousAverageWeightG: previousWeightG, averageDailyGainG, estimatedDaysToTarget: daysToTarget, expectedHarvestDateFromGrowthTrend: expectedHarvestDate, initialBiomassKg, estimatedCurrentBiomassKg: currentBiomassKg, estimatedBiomassGainKg: biomassGainKg },
       feeding: { totalFeedKg: feedKg, feedCostEgp: feedCost, apparentFcr: fcr, feedRatePercent, suggestedDailyFeedKg: rationKgPerDay },
       financials: { recordedNonFeedExpensesEgp: otherRecordedExpenses, enteredAdditionalCostsEgp: otherCostsEgp, realizedSalesRevenueEgp: realizedSalesRevenue, soldWeightKg, recordedHarvestWeightKg },
       forecast: { targetAverageWeightG: targetWeightG, estimatedHarvestBiomassKg: harvestBiomassKg, salePricePerKgEgp: salePricePerKg, expectedRevenueEgp: expectedRevenue, otherCostsEgp, estimatedMarginAfterEnteredCostsEgp: estimatedMarginAfterEnteredCosts, excludedCostNote: "الهامش التقديري يخص العلف والمصروفات المسجلة غير المصنفة كعلف والتكاليف الإضافية التي أدخلتها فقط؛ لا يشمل أي مصروفات أخرى غير مسجلة." },
       caveats: [
-        "العدد المتبقي تقديري = عدد الزريعة المسجل ناقص إجمالي النفوق المسجل؛ لا يشمل أي فرز أو نقل أو فقد غير مسجل.",
+        "العدد المتبقي تقديري = عدد الزريعة المسجل ناقص النفوق والحصاد المسجلين؛ لا يشمل أي فرز أو نقل أو فقد غير مسجل.",
         "الكتلة الحيوية الحالية تقديرية باستخدام أحدث متوسط وزن وعدد الباقي التقديري.",
-        "معامل التحويل الظاهري = إجمالي العلف المسجل ÷ الزيادة التقديرية في الكتلة الحيوية؛ لا يصح عند غياب عينة وزن أو عندما تكون الزيادة صفرًا أو سالبة، ولا يصحح وزن الأسماك النافقة.",
+        "معامل التحويل الظاهري = إجمالي العلف المسجل ÷ (الكتلة الحيوية الحالية + وزن الحصاد المسجل - الكتلة الابتدائية)؛ لا يصح عند غياب عينة وزن أو عندما تكون الزيادة صفرًا أو سالبة، ولا يصحح وزن الأسماك النافقة لعدم توفر وزنها.",
         "معدل النمو اليومي وتاريخ بلوغ وزن الهدف يعتمدان على عينتين مسجلتين على الأقل، وهما تقدير خطي لا يضمن موعد الحصاد الفعلي.",
         "معدل العلف اليومي إرشادي حسابيًا فقط؛ يجب تحديد نسبة التغذية المناسبة حسب النوع والحجم والحرارة والأكسجين وسلوك التغذية."
       ]
