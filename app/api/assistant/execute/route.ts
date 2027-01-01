@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { POST as createPond } from "@/app/api/ponds/route";
 import { POST as createCycle } from "@/app/api/cycles/route";
 import { POST as createOperation } from "@/app/api/operations/route";
+import { POST as createGrowthSample } from "@/app/api/growth-samples/route";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -17,6 +18,7 @@ const handlers = {
   feed: createOperation,
   water: createOperation,
   mortality: createOperation,
+  growth_sample: createGrowthSample,
 } as const;
 
 type ActionType = keyof typeof handlers;
@@ -44,6 +46,7 @@ export async function POST(request: NextRequest) {
   // It performs the authoritative session, role, farm and field validation.
   const target = action === "pond" ? "/api/ponds"
     : action === "cycle" ? "/api/cycles"
+    : action === "growth_sample" ? "/api/growth-samples"
     : "/api/operations";
   const forwardedBody = action === "feed" || action === "water" || action === "mortality"
     ? { ...payload, type: action }
