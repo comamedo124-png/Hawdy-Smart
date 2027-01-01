@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Bot, X, Minus, Send, LoaderCircle, Sparkles, MessageCircle } from "lucide-react";
 
 type ChatMessage = { role: "user" | "assistant"; content: string };
+type OperationKind = "feed" | "water" | "mortality";
 const STORAGE_KEY = "hawdy-assistant-chat-v1";
 
 export default function AssistantChat() {
@@ -19,6 +20,13 @@ export default function AssistantChat() {
   const [includeFarmData, setIncludeFarmData] = useState(false);
   const [lastRequestIncludedFarmData, setLastRequestIncludedFarmData] = useState(false);
   const [error, setError] = useState("");
+  const [operationKind, setOperationKind] = useState<OperationKind | "">("");
+  const [ponds, setPonds] = useState<{id:string;name:string}[]>([]);
+  const [cycles, setCycles] = useState<{id:string;name:string}[]>([]);
+  const [draft, setDraft] = useState<Record<string,string>>({});
+  const [preview, setPreview] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [operationStatus, setOperationStatus] = useState("");
   const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -37,6 +45,17 @@ export default function AssistantChat() {
       })
       .catch(() => {});
   }, []);
+
+  useEffect(() => {
+    if (!farmId) return;
+    Promise.all([
+      fetch("/api/ponds?farmId=" + encodeURIComponent(farmId), { cache: "no-store" }).then(r => r.ok ? r.json() : null),
+      fetch("/api/cycles?farmId=" + encodeURIComponent(farmId), { cache: "no-store" }).then(r => r.ok ? r.json() : null),
+    ]).then(([p,c]) => {
+      setPonds(Array.isArray(p?.data) ? p.data.map((x:any) => ({id:x.id,name:x.name})) : []);
+      setCycles(Array.isArray(c?.data) ? c.data.filter((x:any) => x.status === "active").map((x:any) => ({id:x.id,name:x.name})) : []);
+    }).catch(() => {});
+  }, [farmId]);
 
   useEffect(() => {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(messages.slice(-40))); } catch {}
@@ -77,6 +96,27 @@ export default function AssistantChat() {
     await requestAssistantReply(messages, lastRequestIncludedFarmData);
   }
 
+  function field(name: string, value: string) {
+    setDraft(old => ({...old,[name]:value})); setPreview(false); setOperationStatus("");
+  }
+
+  async function saveOperation() {
+    if (!farmId || !operationKind || saving) return;
+    setSaving(true); setOperationStatus("");
+    const payload: Record<string, unknown> = { farmId };
+    if (operationKind === "feed") Object.assign(payload,{cycleId:draft.cycleId,feedName:draft.feedName,quantityKg:draft.quantityKg,feedPercentage:draft.feedPercentage || null,unitCostEgp:draft.unitCostEgp || null,notes:draft.notes || ""});
+    if (operationKind === "water") Object.assign(payload,{pondId:draft.pondId,temperatureC:draft.temperatureC || null,dissolvedOxygenMgL:draft.dissolvedOxygenMgL || null,ph:draft.ph || null,ammoniaMgL:draft.ammoniaMgL || null,nitriteMgL:draft.nitriteMgL || null,salinityPpt:draft.salinityPpt || null,notes:draft.notes || ""});
+    if (operationKind === "mortality") Object.assign(payload,{cycleId:draft.cycleId,fishCount:draft.fishCount,suspectedCause:draft.suspectedCause || "",notes:draft.notes || ""});
+    try {
+      const response = await fetch("/api/assistant/execute",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({confirmed:true,action:operationKind,payload})});
+      const result = await response.json().catch(()=>({}));
+      if (!response.ok || !result.ok) throw new Error(result.error || "تعذر حفظ السجل");
+      setOperationStatus("تم الحفظ بنجاح.");
+      setDraft({}); setPreview(false);
+    } catch(e) { setOperationStatus(e instanceof Error ? e.message : "حدث خطأ أثناء الحفظ"); }
+    finally { setSaving(false); }
+  }
+
   return <>
     <button
       type="button"
@@ -109,6 +149,24 @@ export default function AssistantChat() {
           <input value={input} onChange={(e) => setInput(e.target.value)} placeholder={ready ? "اكتب سؤالك عن المزرعة..." : "جارٍ التحقق من تسجيل الدخول..."} disabled={!ready || sending} maxLength={2000}/>
           <button type="submit" disabled={!ready || sending || !input.trim()} aria-label="إرسال الرسالة"><Send size={18}/></button>
         </form>
+        <div className="border-t border-slate-200 bg-slate-50 p-3 text-right" dir="rtl">
+          <strong className="mb-2 block text-xs text-slate-700">تسجيل سريع في المزرعة</strong>
+          <div className="flex flex-wrap gap-2">
+            {(["feed","water","mortality"] as OperationKind[]).map(k => <button key={k} type="button" onClick={()=>{setOperationKind(k);setDraft({});setPreview(false);setOperationStatus("");}} className="rounded-lg border bg-white px-3 py-2 text-xs font-semibold">{k==="feed"?"تسجيل علف":k==="water"?"قياس مياه":"تسجيل نفوق"}</button>)}
+          </div>
+          {operationKind && <div className="mt-3 space-y-2 rounded-xl border bg-white p-3">
+            <div className="flex justify-between"><b className="text-sm">{operationKind==="feed"?"سجل التغذية":operationKind==="water"?"قياس جودة المياه":"سجل النفوق"}</b><button type="button" onClick={()=>setOperationKind("")} className="text-xs">إغلاق</button></div>
+            {(operationKind==="feed" || operationKind==="mortality") && <select aria-label="دورة التربية" value={draft.cycleId||""} onChange={e=>field("cycleId",e.target.value)} className="w-full rounded-lg border p-2 text-sm"><option value="">اختر دورة التربية</option>{cycles.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select>}
+            {operationKind==="water" && <select aria-label="الحوض" value={draft.pondId||""} onChange={e=>field("pondId",e.target.value)} className="w-full rounded-lg border p-2 text-sm"><option value="">اختر الحوض</option>{ponds.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select>}
+            {operationKind==="feed" && <><input placeholder="نوع العلف" value={draft.feedName||""} onChange={e=>field("feedName",e.target.value)} className="w-full rounded-lg border p-2 text-sm"/><input type="number" min="0.01" step="0.01" placeholder="الكمية بالكيلو" value={draft.quantityKg||""} onChange={e=>field("quantityKg",e.target.value)} className="w-full rounded-lg border p-2 text-sm"/><input type="number" min="0" max="100" step="0.1" placeholder="نسبة العلف % (اختياري)" value={draft.feedPercentage||""} onChange={e=>field("feedPercentage",e.target.value)} className="w-full rounded-lg border p-2 text-sm"/><input type="number" min="0" step="0.01" placeholder="تكلفة الكيلو (اختياري)" value={draft.unitCostEgp||""} onChange={e=>field("unitCostEgp",e.target.value)} className="w-full rounded-lg border p-2 text-sm"/></>}
+            {operationKind==="water" && <div className="grid grid-cols-2 gap-2">{([["temperatureC","الحرارة °م"],["dissolvedOxygenMgL","الأكسجين mg/L"],["ph","pH"],["ammoniaMgL","الأمونيا mg/L"],["nitriteMgL","النتريت mg/L"],["salinityPpt","الملوحة ppt"]] as const).map(([k,l])=><label key={k} className="text-xs">{l}<input type="number" step="0.01" value={draft[k]||""} onChange={e=>field(k,e.target.value)} className="mt-1 w-full rounded-lg border p-2 text-sm"/></label>)}</div>}
+            {operationKind==="mortality" && <><input type="number" min="1" step="1" placeholder="عدد الأسماك النافقة" value={draft.fishCount||""} onChange={e=>field("fishCount",e.target.value)} className="w-full rounded-lg border p-2 text-sm"/><input placeholder="سبب النفوق المحتمل (اختياري)" value={draft.suspectedCause||""} onChange={e=>field("suspectedCause",e.target.value)} className="w-full rounded-lg border p-2 text-sm"/></>}
+            <textarea placeholder="ملاحظات اختيارية" value={draft.notes||""} onChange={e=>field("notes",e.target.value)} className="w-full rounded-lg border p-2 text-sm"/>
+            {preview && <p className="rounded-lg bg-amber-50 p-2 text-xs text-amber-900">راجع البيانات. التأكيد سيحفظ السجل في قاعدة بيانات المزرعة.</p>}
+            {!preview ? <button type="button" onClick={()=>setPreview(true)} className="rounded-lg bg-slate-800 px-3 py-2 text-xs font-bold text-white">مراجعة العملية</button> : <button type="button" disabled={saving} onClick={saveOperation} className="rounded-lg bg-emerald-700 px-3 py-2 text-xs font-bold text-white disabled:opacity-50">{saving?"جارٍ الحفظ...":"تأكيد الحفظ"}</button>}
+            {operationStatus && <p role="status" className="text-xs">{operationStatus}</p>}
+          </div>}
+        </div>
         <div className="farm-assistant-footnote"><MessageCircle size={12}/> يحتفظ هذا الجهاز بسجل المحادثة</div>
       </>}
     </section>}
