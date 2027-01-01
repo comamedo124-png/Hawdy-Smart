@@ -12,7 +12,7 @@ export default function AssistantChat() {
   const [ready, setReady] = useState(false);
   const [farmId, setFarmId] = useState("");
   const [messages, setMessages] = useState<ChatMessage[]>([
-    { role: "assistant", content: "أهلًا بك! أنا مساعد مزرعتك الذكي. أقدر أساعدك في فهم قراءات المياه، متابعة الأحواض، وتحليل سجلات التغذية والنفوق. اسألني عن حالة مزرعتك." }
+    { role: "assistant", content: "أهلًا بيك! أنا خبير مزرعتك السمكية وشريكك في التخطيط والتشغيل. هنشتغل سوا من تجهيز الأحواض واختيار الزريعة لحد التغذية ومتابعة النمو والحصاد وحساب التكاليف. اسألني عن أي خطوة، وهنمشي واحدة واحدة." }
   ]);
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
@@ -96,7 +96,7 @@ export default function AssistantChat() {
       </header>
       {!minimized && <>
         <div className="farm-assistant-messages" ref={scrollRef}>
-          <div className="farm-assistant-note">اسألني عن التعلم والاستزراع السمكي والنصائح العامة. بيانات المزرعة لا تُشارك إلا إذا فعّلت الموافقة أدناه لهذه الرسالة.</div>
+          <div className="farm-assistant-note">أنا خبير استزراع ومساعد تخطيط وتحليل. أقدر أساعدك في بناء خطة المزرعة ومتابعة التربية والحصاد. مشاركة بيانات المزرعة تتطلب موافقتك لهذه الرسالة، والحفظ الفعلي من المحادثة لم يُفعّل بعد.</div>
           {messages.map((message, index) => <div key={index} className={`farm-chat-row ${message.role === "user" ? "farm-chat-user" : "farm-chat-bot"}`}>
             {message.role === "assistant" && <span className="farm-chat-mini-avatar"><Bot size={15}/></span>}
             <p>{message.content}</p>
