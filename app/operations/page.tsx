@@ -91,7 +91,7 @@ export default function OperationsPage(){
    {notice&&<div className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</div>}
    {pendingWater.length>0&&<div role="status" aria-live="polite" className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
     <span>لديك {pendingWater.length} قراءة مياه محفوظة على هذا الهاتف ولم تصل إلى قاعدة البيانات بعد.</span>
-    <span className="font-bold">{typeof navigator!=="undefined"&&navigator.onLine?"جارٍ انتظار المزامنة":"أنت دون اتصال"}</span>
+    <span className="font-bold">ستتم محاولة المزامنة عند توفر الاتصال</span>
    </div>}
    <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border bg-white p-4">
     <div><h2 className="font-black">سجلات المزرعة</h2><p className="mt-1 text-xs text-slate-500">سجّل قراءة كل حوض على حدة بنفس جهاز القياس المتنقل؛ لا يلزم ربط أي حساس بالنظام.</p></div>
