@@ -63,7 +63,17 @@ export default function OperationsPage(){
   if(kind==="mortality"){payload.fishCount=Number(form.fishCount);payload.weighedFishCount=form.weighedFishCount===""?null:Number(form.weighedFishCount);payload.weighedWeightKg=form.weighedWeightKg===""?null:Number(form.weighedWeightKg);}
   try{
    if(kind==="water"&&!navigator.onLine){const next=[...pendingWater,payload];localStorage.setItem("hawdy-water-pending",JSON.stringify(next));setPendingWater(next);setNotice("تم حفظ القراءة على هذا الهاتف دون إنترنت. ستُرسل تلقائيًا عند عودة الاتصال.");}
-   else {await api("/api/operations",{method:"POST",body:JSON.stringify(payload)});await refresh(farmId);setNotice("تم حفظ السجل وتحديث البيانات من قاعدة البيانات.");}
+   else {
+    // Once the POST succeeds, never enqueue the same payload just because a
+    // subsequent refresh failed; that would create a duplicate on next sync.
+    await api("/api/operations",{method:"POST",body:JSON.stringify(payload)});
+    try {
+     await refresh(farmId);
+     setNotice("تم حفظ السجل وتحديث البيانات من قاعدة البيانات.");
+    } catch {
+     setNotice("تم حفظ السجل بنجاح في قاعدة البيانات، لكن تعذر تحديث القائمة الآن. اضغط تحديث للمحاولة مرة أخرى.");
+    }
+   }
    setForm({...empty,pondId:ponds[0]?.id||"",cycleId:activeCycles[0]?.id||""});
   }catch(err){if(kind==="water"&&(err instanceof TypeError||!navigator.onLine)){const next=[...pendingWater,payload];localStorage.setItem("hawdy-water-pending",JSON.stringify(next));setPendingWater(next);setNotice("تعذر الاتصال بالخادم؛ تم الاحتفاظ بالقراءة على الهاتف وستتم مزامنتها عند عودة الاتصال.");setForm({...empty,pondId:ponds[0]?.id||"",cycleId:activeCycles[0]?.id||""});}else setError(err instanceof Error?err.message:"تعذر حفظ السجل")}
   finally{setBusy(false)}
