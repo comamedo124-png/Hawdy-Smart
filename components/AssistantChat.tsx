@@ -5,6 +5,7 @@ import { Bot, X, Minus, Send, LoaderCircle, Sparkles, MessageCircle } from "luci
 
 type ChatMessage = { role: "user" | "assistant"; content: string };
 type OperationKind = "feed" | "water" | "mortality";
+type ProposedAction = { type: "pond" | "cycle" | "feed" | "water" | "mortality" | "growth_sample"; payload: Record<string, unknown> };
 const STORAGE_KEY = "hawdy-assistant-chat-v1";
 
 export default function AssistantChat() {
@@ -18,7 +19,8 @@ export default function AssistantChat() {
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
   const [includeFarmData, setIncludeFarmData] = useState(false);
-  const [lastRequestIncludedFarmData, setLastRequestIncludedFarmData] = useState(false);
+  const [proposedAction, setProposedAction] = useState<ProposedAction | null>(null);
+  const [proposalSaving, setProposalSaving] = useState(false);
   const [error, setError] = useState("");
   const [operationKind, setOperationKind] = useState<OperationKind | "">("");
   const [ponds, setPonds] = useState<{id:string;name:string}[]>([]);
@@ -75,6 +77,7 @@ export default function AssistantChat() {
       if (!response.ok) throw new Error(result.error || "تعذر الاتصال بالمساعد");
       if (typeof result.reply !== "string" || !result.reply.trim()) throw new Error("وصل رد غير صالح من المساعد.");
       setMessages((current) => [...current, { role: "assistant", content: result.reply.trim() }]);
+      setProposedAction(result.proposedAction && typeof result.proposedAction.type === "string" ? result.proposedAction as ProposedAction : null);
     } catch (e) {
       setError(e instanceof Error ? e.message : "حدث خطأ غير متوقع");
     } finally { setSending(false); }
@@ -86,14 +89,32 @@ export default function AssistantChat() {
     if (!text || sending || !farmId) return;
     const next: ChatMessage[] = [...messages, { role: "user", content: text }];
     setMessages(next); setInput("");
-    setLastRequestIncludedFarmData(includeFarmData);
+    setProposedAction(null);
     await requestAssistantReply(next, includeFarmData);
     setIncludeFarmData(false);
   }
 
   async function retryLastMessage() {
     if (sending || !messages.some((message) => message.role === "user")) return;
-    await requestAssistantReply(messages, lastRequestIncludedFarmData);
+    setProposedAction(null);
+    await requestAssistantReply(messages, false);
+  }
+
+  async function approveProposedAction() {
+    if (!farmId || !proposedAction || proposalSaving) return;
+    setProposalSaving(true); setOperationStatus("");
+    try {
+      const response = await fetch("/api/assistant/execute", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ confirmed: true, action: proposedAction.type, payload: { ...proposedAction.payload, farmId } }),
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || !result.ok) throw new Error(result.error || "تعذر تنفيذ الاقتراح");
+      setOperationStatus("تم تنفيذ الاقتراح وحفظه بنجاح.");
+      setProposedAction(null);
+    } catch (e) {
+      setOperationStatus(e instanceof Error ? e.message : "تعذر تنفيذ الاقتراح");
+    } finally { setProposalSaving(false); }
   }
 
   function field(name: string, value: string) {
@@ -144,7 +165,21 @@ export default function AssistantChat() {
           {sending && <div className="farm-chat-row farm-chat-bot"><span className="farm-chat-mini-avatar"><Bot size={15}/></span><p className="farm-chat-typing"><LoaderCircle size={15}/> جاري التفكير...</p></div>}
           <div/>
         </div>
+        {proposedAction && <div className="mx-3 my-2 rounded-xl border border-amber-300 bg-amber-50 p-3 text-right" dir="rtl">
+          <strong className="block text-sm text-amber-950">اقتراح عملية يحتاج موافقتك</strong>
+          <p className="mt-1 text-xs text-amber-900">{proposedAction.type === "pond" ? "إنشاء حوض" : proposedAction.type === "cycle" ? "إنشاء دورة وتسجيل الزريعة الأولية" : proposedAction.type === "feed" ? "تسجيل كمية العلف" : proposedAction.type === "water" ? "تسجيل قياس مياه" : proposedAction.type === "mortality" ? "تسجيل النفوق" : "تسجيل عينة وزن ونمو"}</p>
+          <pre className="mt-2 max-h-32 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-white p-2 text-[10px] text-slate-700">{JSON.stringify(proposedAction.payload, null, 2)}</pre>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <button type="button" disabled={proposalSaving} onClick={approveProposedAction} className="rounded-lg bg-emerald-700 px-3 py-2 text-xs font-bold text-white disabled:opacity-50">{proposalSaving ? "جارٍ التنفيذ..." : "موافقة وتنفيذ العملية"}</button>
+            <button type="button" onClick={() => setProposedAction(null)} className="rounded-lg border border-amber-400 px-3 py-2 text-xs">رفض الاقتراح</button>
+          </div>
+        </div>}
+        {operationStatus && <p role="status" className="mx-3 my-1 text-right text-xs text-slate-700" dir="rtl">{operationStatus}</p>}
         {error && <div className="farm-assistant-error" role="alert"><span>{error}</span><button type="button" onClick={retryLastMessage} disabled={sending || !ready} className="mr-2 rounded-lg border border-current px-2 py-1 text-xs font-bold disabled:opacity-50">إعادة المحاولة</button></div>}
+        <label className="flex items-start gap-2 border-t border-slate-100 bg-white px-3 py-2 text-right text-[11px] leading-5 text-slate-600" dir="rtl">
+          <input type="checkbox" checked={includeFarmData} onChange={(e) => setIncludeFarmData(e.target.checked)} disabled={sending} className="mt-1"/>
+          <span>أوافق على مشاركة بيانات الأحواض ودورات التربية اللازمة لتحليل هذه الرسالة واقتراح عمليات مرتبطة بها فقط. الموافقة لا تعني تنفيذ أي عملية.</span>
+        </label>
         <form className="farm-assistant-compose" onSubmit={sendMessage}>
           <input value={input} onChange={(e) => setInput(e.target.value)} placeholder={ready ? "اكتب سؤالك عن المزرعة..." : "جارٍ التحقق من تسجيل الدخول..."} disabled={!ready || sending} maxLength={2000}/>
           <button type="submit" disabled={!ready || sending || !input.trim()} aria-label="إرسال الرسالة"><Send size={18}/></button>
