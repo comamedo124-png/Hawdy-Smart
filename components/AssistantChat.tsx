@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Bot, X, Minus, Send, LoaderCircle, Sparkles, MessageCircle } from "lucide-react";
 
 type ChatMessage = { role: "user" | "assistant"; content: string };
-type OperationKind = "feed" | "water" | "mortality";
+type OperationKind = "feed" | "water" | "mortality" | "growth_sample";
 type ProposedAction = { type: "pond" | "cycle" | "feed" | "water" | "mortality" | "growth_sample"; payload: Record<string, unknown> };
 const STORAGE_KEY = "hawdy-assistant-chat-v1";
 
@@ -29,6 +29,9 @@ export default function AssistantChat() {
   const [preview, setPreview] = useState(false);
   const [saving, setSaving] = useState(false);
   const [operationStatus, setOperationStatus] = useState("");
+  const [analytics, setAnalytics] = useState<any>(null);
+  const [analyticsInputs, setAnalyticsInputs] = useState({ targetWeightG: "", salePricePerKg: "", feedRatePercent: "", otherCostsEgp: "" });
+  const [analyticsLoading, setAnalyticsLoading] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -117,6 +120,19 @@ export default function AssistantChat() {
     } finally { setProposalSaving(false); }
   }
 
+  async function loadAnalytics() {
+    if (!farmId || !draft.cycleId || analyticsLoading) return;
+    setAnalyticsLoading(true);
+    try {
+      const query = new URLSearchParams({ farmId, cycleId: draft.cycleId, ...analyticsInputs });
+      const response = await fetch("/api/cycle-analytics?" + query.toString(), { cache: "no-store" });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error || "تعذر حساب مؤشرات الدورة");
+      setAnalytics(result.data);
+    } catch (e) { setOperationStatus(e instanceof Error ? e.message : "تعذر حساب المؤشرات"); }
+    finally { setAnalyticsLoading(false); }
+  }
+
   function field(name: string, value: string) {
     setDraft(old => ({...old,[name]:value})); setPreview(false); setOperationStatus("");
   }
@@ -128,6 +144,7 @@ export default function AssistantChat() {
     if (operationKind === "feed") Object.assign(payload,{cycleId:draft.cycleId,feedName:draft.feedName,quantityKg:draft.quantityKg,feedPercentage:draft.feedPercentage || null,unitCostEgp:draft.unitCostEgp || null,notes:draft.notes || ""});
     if (operationKind === "water") Object.assign(payload,{pondId:draft.pondId,temperatureC:draft.temperatureC || null,dissolvedOxygenMgL:draft.dissolvedOxygenMgL || null,ph:draft.ph || null,ammoniaMgL:draft.ammoniaMgL || null,nitriteMgL:draft.nitriteMgL || null,salinityPpt:draft.salinityPpt || null,notes:draft.notes || ""});
     if (operationKind === "mortality") Object.assign(payload,{cycleId:draft.cycleId,fishCount:draft.fishCount,suspectedCause:draft.suspectedCause || "",notes:draft.notes || ""});
+    if (operationKind === "growth_sample") Object.assign(payload,{cycleId:draft.cycleId,sampledFishCount:draft.sampledFishCount,averageWeightG:draft.averageWeightG,minWeightG:draft.minWeightG || null,maxWeightG:draft.maxWeightG || null,notes:draft.notes || ""});
     try {
       const response = await fetch("/api/assistant/execute",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({confirmed:true,action:operationKind,payload})});
       const result = await response.json().catch(()=>({}));
@@ -187,18 +204,39 @@ export default function AssistantChat() {
         <div className="border-t border-slate-200 bg-slate-50 p-3 text-right" dir="rtl">
           <strong className="mb-2 block text-xs text-slate-700">تسجيل سريع في المزرعة</strong>
           <div className="flex flex-wrap gap-2">
-            {(["feed","water","mortality"] as OperationKind[]).map(k => <button key={k} type="button" onClick={()=>{setOperationKind(k);setDraft({});setPreview(false);setOperationStatus("");}} className="rounded-lg border bg-white px-3 py-2 text-xs font-semibold">{k==="feed"?"تسجيل علف":k==="water"?"قياس مياه":"تسجيل نفوق"}</button>)}
+            {(["feed","water","mortality","growth_sample"] as OperationKind[]).map(k => <button key={k} type="button" onClick={()=>{setOperationKind(k);setDraft({});setPreview(false);setOperationStatus("");setAnalytics(null);}} className="rounded-lg border bg-white px-3 py-2 text-xs font-semibold">{k==="feed"?"تسجيل علف":k==="water"?"قياس مياه":k==="mortality"?"تسجيل نفوق":"عينة وزن ونمو"}</button>)}
           </div>
           {operationKind && <div className="mt-3 space-y-2 rounded-xl border bg-white p-3">
             <div className="flex justify-between"><b className="text-sm">{operationKind==="feed"?"سجل التغذية":operationKind==="water"?"قياس جودة المياه":"سجل النفوق"}</b><button type="button" onClick={()=>setOperationKind("")} className="text-xs">إغلاق</button></div>
-            {(operationKind==="feed" || operationKind==="mortality") && <select aria-label="دورة التربية" value={draft.cycleId||""} onChange={e=>field("cycleId",e.target.value)} className="w-full rounded-lg border p-2 text-sm"><option value="">اختر دورة التربية</option>{cycles.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select>}
+            {(operationKind==="feed" || operationKind==="mortality" || operationKind==="growth_sample") && <select aria-label="دورة التربية" value={draft.cycleId||""} onChange={e=>field("cycleId",e.target.value)} className="w-full rounded-lg border p-2 text-sm"><option value="">اختر دورة التربية</option>{cycles.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select>}
             {operationKind==="water" && <select aria-label="الحوض" value={draft.pondId||""} onChange={e=>field("pondId",e.target.value)} className="w-full rounded-lg border p-2 text-sm"><option value="">اختر الحوض</option>{ponds.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select>}
             {operationKind==="feed" && <><input placeholder="نوع العلف" value={draft.feedName||""} onChange={e=>field("feedName",e.target.value)} className="w-full rounded-lg border p-2 text-sm"/><input type="number" min="0.01" step="0.01" placeholder="الكمية بالكيلو" value={draft.quantityKg||""} onChange={e=>field("quantityKg",e.target.value)} className="w-full rounded-lg border p-2 text-sm"/><input type="number" min="0" max="100" step="0.1" placeholder="نسبة العلف % (اختياري)" value={draft.feedPercentage||""} onChange={e=>field("feedPercentage",e.target.value)} className="w-full rounded-lg border p-2 text-sm"/><input type="number" min="0" step="0.01" placeholder="تكلفة الكيلو (اختياري)" value={draft.unitCostEgp||""} onChange={e=>field("unitCostEgp",e.target.value)} className="w-full rounded-lg border p-2 text-sm"/></>}
             {operationKind==="water" && <div className="grid grid-cols-2 gap-2">{([["temperatureC","الحرارة °م"],["dissolvedOxygenMgL","الأكسجين mg/L"],["ph","pH"],["ammoniaMgL","الأمونيا mg/L"],["nitriteMgL","النتريت mg/L"],["salinityPpt","الملوحة ppt"]] as const).map(([k,l])=><label key={k} className="text-xs">{l}<input type="number" step="0.01" value={draft[k]||""} onChange={e=>field(k,e.target.value)} className="mt-1 w-full rounded-lg border p-2 text-sm"/></label>)}</div>}
             {operationKind==="mortality" && <><input type="number" min="1" step="1" placeholder="عدد الأسماك النافقة" value={draft.fishCount||""} onChange={e=>field("fishCount",e.target.value)} className="w-full rounded-lg border p-2 text-sm"/><input placeholder="سبب النفوق المحتمل (اختياري)" value={draft.suspectedCause||""} onChange={e=>field("suspectedCause",e.target.value)} className="w-full rounded-lg border p-2 text-sm"/></>}
+            {operationKind==="growth_sample" && <><input type="number" min="1" step="1" placeholder="عدد الأسماك في العينة" value={draft.sampledFishCount||""} onChange={e=>field("sampledFishCount",e.target.value)} className="w-full rounded-lg border p-2 text-sm"/><input type="number" min="0.01" step="0.01" placeholder="متوسط وزن السمكة بالجرام" value={draft.averageWeightG||""} onChange={e=>field("averageWeightG",e.target.value)} className="w-full rounded-lg border p-2 text-sm"/><div className="grid grid-cols-2 gap-2"><input type="number" min="0.01" step="0.01" placeholder="أقل وزن (اختياري)" value={draft.minWeightG||""} onChange={e=>field("minWeightG",e.target.value)} className="w-full rounded-lg border p-2 text-sm"/><input type="number" min="0.01" step="0.01" placeholder="أعلى وزن (اختياري)" value={draft.maxWeightG||""} onChange={e=>field("maxWeightG",e.target.value)} className="w-full rounded-lg border p-2 text-sm"/></div></>}
             <textarea placeholder="ملاحظات اختيارية" value={draft.notes||""} onChange={e=>field("notes",e.target.value)} className="w-full rounded-lg border p-2 text-sm"/>
             {preview && <p className="rounded-lg bg-amber-50 p-2 text-xs text-amber-900">راجع البيانات. التأكيد سيحفظ السجل في قاعدة بيانات المزرعة.</p>}
             {!preview ? <button type="button" onClick={()=>setPreview(true)} className="rounded-lg bg-slate-800 px-3 py-2 text-xs font-bold text-white">مراجعة العملية</button> : <button type="button" disabled={saving} onClick={saveOperation} className="rounded-lg bg-emerald-700 px-3 py-2 text-xs font-bold text-white disabled:opacity-50">{saving?"جارٍ الحفظ...":"تأكيد الحفظ"}</button>}
+            {operationKind !== "water" && <div className="mt-3 border-t pt-3">
+              <strong className="block text-xs">تحليل النمو والتغذية وتوقع الحصاد</strong>
+              <div className="mt-2 grid grid-cols-2 gap-2">
+                <input type="number" min="1" step="1" placeholder="وزن الحصاد المستهدف g" value={analyticsInputs.targetWeightG} onChange={e=>setAnalyticsInputs(v=>({...v,targetWeightG:e.target.value}))} className="rounded-lg border p-2 text-xs"/>
+                <input type="number" min="0" step="0.01" placeholder="سعر البيع جنيه/كجم" value={analyticsInputs.salePricePerKg} onChange={e=>setAnalyticsInputs(v=>({...v,salePricePerKg:e.target.value}))} className="rounded-lg border p-2 text-xs"/>
+                <input type="number" min="0" max="100" step="0.1" placeholder="نسبة العلف % يوميًا" value={analyticsInputs.feedRatePercent} onChange={e=>setAnalyticsInputs(v=>({...v,feedRatePercent:e.target.value}))} className="rounded-lg border p-2 text-xs"/>
+                <input type="number" min="0" step="0.01" placeholder="تكاليف أخرى بالجنيه" value={analyticsInputs.otherCostsEgp} onChange={e=>setAnalyticsInputs(v=>({...v,otherCostsEgp:e.target.value}))} className="rounded-lg border p-2 text-xs"/>
+              </div>
+              <button type="button" disabled={!draft.cycleId || analyticsLoading} onClick={loadAnalytics} className="mt-2 rounded-lg border px-3 py-2 text-xs font-semibold disabled:opacity-50">{analyticsLoading?"جارٍ الحساب...":"احسب مؤشرات الدورة"}</button>
+              {analytics && <div className="mt-2 grid grid-cols-2 gap-2 text-xs">
+                <div className="rounded-lg bg-slate-50 p-2">الناجي تقديريًا: <b>{analytics.population.estimatedSurvivors}</b></div>
+                <div className="rounded-lg bg-slate-50 p-2">الكتلة الحالية: <b>{analytics.growth.estimatedCurrentBiomassKg == null ? "غير متاحة" : Number(analytics.growth.estimatedCurrentBiomassKg).toFixed(2)+" كجم"}</b></div>
+                <div className="rounded-lg bg-slate-50 p-2">FCR الظاهري: <b>{analytics.feeding.apparentFcr == null ? "يلزم عينة نمو" : Number(analytics.feeding.apparentFcr).toFixed(2)}</b></div>
+                <div className="rounded-lg bg-slate-50 p-2">العلف اليومي الحسابي: <b>{analytics.feeding.suggestedDailyFeedKg == null ? "أدخل نسبة العلف" : Number(analytics.feeding.suggestedDailyFeedKg).toFixed(2)+" كجم"}</b></div>
+                <div className="rounded-lg bg-slate-50 p-2">إنتاج الحصاد المتوقع: <b>{analytics.forecast.estimatedHarvestBiomassKg == null ? "أدخل وزن الهدف" : Number(analytics.forecast.estimatedHarvestBiomassKg).toFixed(2)+" كجم"}</b></div>
+                <div className="rounded-lg bg-slate-50 p-2">الإيراد المتوقع: <b>{analytics.forecast.expectedRevenueEgp == null ? "أدخل سعر البيع" : Number(analytics.forecast.expectedRevenueEgp).toFixed(2)+" جنيه"}</b></div>
+                <div className="rounded-lg bg-slate-50 p-2 col-span-2">الهامش بعد العلف والتكاليف المدخلة: <b>{analytics.forecast.estimatedMarginAfterEnteredCostsEgp == null ? "غير محسوب" : Number(analytics.forecast.estimatedMarginAfterEnteredCostsEgp).toFixed(2)+" جنيه"}</b></div>
+                <p className="col-span-2 text-[10px] leading-5 text-amber-800">{analytics.caveats.join(" ")}</p>
+              </div>}
+            </div>}
             {operationStatus && <p role="status" className="text-xs">{operationStatus}</p>}
           </div>}
         </div>
