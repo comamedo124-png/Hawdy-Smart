@@ -40,7 +40,7 @@ export async function POST(request: NextRequest) {
   const notes = typeof body?.notes === "string" ? body.notes.trim().slice(0,1200) : null;
   if (!uuid(farmId) || !uuid(cycleId) || !Number.isFinite(quantityKg) || quantityKg <= 0 ||
       !Number.isFinite(unitPriceEgp) || unitPriceEgp < 0 ||
-      (saleDate !== null && (typeof saleDate !== "string" || /^\d{4}-\d{2}-\d{2}$/.test(saleDate) || Number.isNaN(Date.parse(saleDate))))) {
+      (saleDate !== null && (typeof saleDate !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(saleDate) || Number.isNaN(Date.parse(saleDate))))) {
     return NextResponse.json({ error: "راجع الدورة والكمية وسعر البيع والتاريخ" }, { status: 400 });
   }
   if (!await requireFarmAccess(farmId, roles)) return NextResponse.json({ error: "لا تملك صلاحية تسجيل المبيعات" }, { status: 403 });
