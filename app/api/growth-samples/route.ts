@@ -12,6 +12,17 @@ export async function GET(request: NextRequest) {
   if (!farmId || !cycleId) return NextResponse.json({ error: "المزرعة ودورة التربية مطلوبتان" }, { status: 400 });
   if (!await requireFarmAccess(farmId)) return NextResponse.json({ error: "غير مصرح" }, { status: 401 });
   const sql = getDb();
+  const populationRows = await sql`
+    SELECT GREATEST(0, c.initial_fish_count
+      - COALESCE((SELECT SUM(m.fish_count) FROM mortality_logs m WHERE m.cycle_id=c.id),0)
+      - COALESCE((SELECT SUM(h.harvested_fish_count) FROM harvest_records h WHERE h.cycle_id=c.id),0)
+    ) AS estimated_remaining
+    FROM production_cycles c JOIN ponds p ON p.id=c.pond_id
+    WHERE c.id=${cycleId} AND p.farm_id=${farmId} AND c.status='active'
+    LIMIT 1
+  `;
+  if (!populationRows[0]) return NextResponse.json({ error: "الدورة غير موجودة أو غير نشطة في هذه المزرعة" }, { status: 404 });
+  if (count > Number(populationRows[0].estimated_remaining)) return NextResponse.json({ error: "عدد أسماك العينة أكبر من العدد المتبقي التقديري في الدورة" }, { status: 400 });
   const rows = await sql`
     SELECT g.id, g.cycle_id, g.sampled_at, g.sampled_fish_count,
       g.average_weight_g, g.min_weight_g, g.max_weight_g, g.notes,
