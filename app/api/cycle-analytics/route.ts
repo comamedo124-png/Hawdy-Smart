@@ -32,9 +32,15 @@ export async function GET(request: NextRequest) {
       COALESCE((SELECT SUM(m.fish_count) FROM mortality_logs m WHERE m.cycle_id=c.id),0) AS mortality_count,
       COALESCE((SELECT SUM(f.quantity_kg) FROM feed_logs f WHERE f.cycle_id=c.id),0) AS total_feed_kg,
       COALESCE((SELECT SUM(f.quantity_kg * COALESCE(f.unit_cost_egp,0)) FROM feed_logs f WHERE f.cycle_id=c.id),0) AS feed_cost_egp,
+      COALESCE((SELECT SUM(e.amount_egp) FROM expenses e WHERE e.cycle_id=c.id AND LOWER(e.category) NOT IN ('feed','علف','أعلاف')),0) AS recorded_non_feed_expenses_egp,
+      COALESCE((SELECT SUM(s.quantity_kg * s.unit_price_egp) FROM sales s WHERE s.cycle_id=c.id),0) AS realized_sales_revenue_egp,
+      COALESCE((SELECT SUM(s.quantity_kg) FROM sales s WHERE s.cycle_id=c.id),0) AS sold_weight_kg,
+      COALESCE((SELECT SUM(h.harvested_weight_kg) FROM harvest_records h WHERE h.cycle_id=c.id),0) AS recorded_harvest_weight_kg,
       (SELECT g.average_weight_g FROM growth_samples g WHERE g.cycle_id=c.id ORDER BY g.sampled_at DESC LIMIT 1) AS latest_average_weight_g,
       (SELECT g.sampled_at FROM growth_samples g WHERE g.cycle_id=c.id ORDER BY g.sampled_at DESC LIMIT 1) AS latest_sampled_at,
-      (SELECT g.sampled_fish_count FROM growth_samples g WHERE g.cycle_id=c.id ORDER BY g.sampled_at DESC LIMIT 1) AS latest_sample_size
+      (SELECT g.sampled_fish_count FROM growth_samples g WHERE g.cycle_id=c.id ORDER BY g.sampled_at DESC LIMIT 1) AS latest_sample_size,
+      (SELECT g.average_weight_g FROM growth_samples g WHERE g.cycle_id=c.id ORDER BY g.sampled_at DESC OFFSET 1 LIMIT 1) AS previous_average_weight_g,
+      (SELECT g.sampled_at FROM growth_samples g WHERE g.cycle_id=c.id ORDER BY g.sampled_at DESC OFFSET 1 LIMIT 1) AS previous_sampled_at
     FROM production_cycles c JOIN ponds p ON p.id=c.pond_id
     WHERE c.id=${cycleId} AND p.farm_id=${farmId}
     LIMIT 1
@@ -50,26 +56,39 @@ export async function GET(request: NextRequest) {
   const initialBiomassKg = initialWeightG === null ? null : initialCount * initialWeightG / 1000;
   const currentBiomassKg = latestWeightG === null ? null : survivingCount * latestWeightG / 1000;
   const biomassGainKg = initialBiomassKg === null || currentBiomassKg === null ? null : currentBiomassKg - initialBiomassKg;
+  const previousWeightG = row.previous_average_weight_g == null ? null : Number(row.previous_average_weight_g);
+  const previousSampledAt = row.previous_sampled_at ? new Date(row.previous_sampled_at) : null;
+  const latestSampledAt = row.latest_sampled_at ? new Date(row.latest_sampled_at) : null;
+  const sampleDays = previousSampledAt && latestSampledAt ? (latestSampledAt.getTime()-previousSampledAt.getTime())/86400000 : 0;
+  const averageDailyGainG = previousWeightG !== null && latestWeightG !== null && sampleDays > 0 ? (latestWeightG-previousWeightG)/sampleDays : null;
+  const daysToTarget = targetWeightG !== null && latestWeightG !== null && averageDailyGainG !== null && averageDailyGainG > 0 && targetWeightG > latestWeightG ? (targetWeightG-latestWeightG)/averageDailyGainG : null;
+  const expectedHarvestDate = daysToTarget !== null ? new Date(Date.now()+daysToTarget*86400000).toISOString().slice(0,10) : null;
   const feedKg = Number(row.total_feed_kg || 0);
   const fcr = biomassGainKg !== null && biomassGainKg > 0 ? feedKg / biomassGainKg : null;
   const feedCost = Number(row.feed_cost_egp || 0);
+  const otherRecordedExpenses = Number(row.recorded_non_feed_expenses_egp || 0);
+  const realizedSalesRevenue = Number(row.realized_sales_revenue_egp || 0);
+  const soldWeightKg = Number(row.sold_weight_kg || 0);
+  const recordedHarvestWeightKg = Number(row.recorded_harvest_weight_kg || 0);
   const rationKgPerDay = currentBiomassKg !== null && feedRatePercent !== null
     ? currentBiomassKg * feedRatePercent / 100 : null;
   const harvestBiomassKg = targetWeightG === null ? null : survivingCount * targetWeightG / 1000;
   const expectedRevenue = harvestBiomassKg !== null && salePricePerKg !== null ? harvestBiomassKg * salePricePerKg : null;
-  const estimatedMarginAfterEnteredCosts = expectedRevenue === null ? null : expectedRevenue - feedCost - otherCostsEgp;
+  const estimatedMarginAfterEnteredCosts = expectedRevenue === null ? null : expectedRevenue - feedCost - otherRecordedExpenses - otherCostsEgp;
 
   return NextResponse.json({
     data: {
       cycle: { id: row.id, name: row.cycle_name, species: row.species, pondName: row.pond_name, status: row.status, stockingDate: row.stocking_date, expectedHarvestDate: row.expected_harvest_date },
       population: { initialCount, recordedMortality: dead, estimatedSurvivors: survivingCount },
-      growth: { initialAverageWeightG: initialWeightG, latestAverageWeightG: latestWeightG, latestSampledAt: row.latest_sampled_at, sampleSize: row.latest_sample_size == null ? null : Number(row.latest_sample_size), initialBiomassKg, estimatedCurrentBiomassKg: currentBiomassKg, estimatedBiomassGainKg: biomassGainKg },
+      growth: { initialAverageWeightG: initialWeightG, latestAverageWeightG: latestWeightG, latestSampledAt: row.latest_sampled_at, sampleSize: row.latest_sample_size == null ? null : Number(row.latest_sample_size), previousAverageWeightG: previousWeightG, averageDailyGainG, estimatedDaysToTarget: daysToTarget, expectedHarvestDateFromGrowthTrend: expectedHarvestDate, initialBiomassKg, estimatedCurrentBiomassKg: currentBiomassKg, estimatedBiomassGainKg: biomassGainKg },
       feeding: { totalFeedKg: feedKg, feedCostEgp: feedCost, apparentFcr: fcr, feedRatePercent, suggestedDailyFeedKg: rationKgPerDay },
-      forecast: { targetAverageWeightG: targetWeightG, estimatedHarvestBiomassKg: harvestBiomassKg, salePricePerKgEgp: salePricePerKg, expectedRevenueEgp: expectedRevenue, otherCostsEgp, estimatedMarginAfterEnteredCostsEgp: estimatedMarginAfterEnteredCosts, excludedCostNote: "الهامش يخص تكلفة العلف والتكاليف الإضافية التي أدخلتها فقط، ولا يشمل أي مصروفات غير مسجلة." },
+      financials: { recordedNonFeedExpensesEgp: otherRecordedExpenses, enteredAdditionalCostsEgp: otherCostsEgp, realizedSalesRevenueEgp: realizedSalesRevenue, soldWeightKg, recordedHarvestWeightKg },
+      forecast: { targetAverageWeightG: targetWeightG, estimatedHarvestBiomassKg: harvestBiomassKg, salePricePerKgEgp: salePricePerKg, expectedRevenueEgp: expectedRevenue, otherCostsEgp, estimatedMarginAfterEnteredCostsEgp: estimatedMarginAfterEnteredCosts, excludedCostNote: "الهامش التقديري يخص العلف والمصروفات المسجلة غير المصنفة كعلف والتكاليف الإضافية التي أدخلتها فقط؛ لا يشمل أي مصروفات أخرى غير مسجلة." },
       caveats: [
         "العدد المتبقي تقديري = عدد الزريعة المسجل ناقص إجمالي النفوق المسجل؛ لا يشمل أي فرز أو نقل أو فقد غير مسجل.",
         "الكتلة الحيوية الحالية تقديرية باستخدام أحدث متوسط وزن وعدد الباقي التقديري.",
         "معامل التحويل الظاهري = إجمالي العلف المسجل ÷ الزيادة التقديرية في الكتلة الحيوية؛ لا يصح عند غياب عينة وزن أو عندما تكون الزيادة صفرًا أو سالبة، ولا يصحح وزن الأسماك النافقة.",
+        "معدل النمو اليومي وتاريخ بلوغ وزن الهدف يعتمدان على عينتين مسجلتين على الأقل، وهما تقدير خطي لا يضمن موعد الحصاد الفعلي.",
         "معدل العلف اليومي إرشادي حسابيًا فقط؛ يجب تحديد نسبة التغذية المناسبة حسب النوع والحجم والحرارة والأكسجين وسلوك التغذية."
       ]
     }
