@@ -41,24 +41,36 @@ export default function AssistantChat() {
     if (open && !minimized) scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
   }, [messages, open, minimized]);
 
-  async function sendMessage(event?: React.FormEvent) {
-    event?.preventDefault();
-    const text = input.trim();
-    if (!text || sending || !farmId) return;
-    const next = [...messages, { role: "user" as const, content: text }];
-    setMessages(next); setInput(""); setSending(true); setError("");
+  async function requestAssistantReply(history: ChatMessage[]) {
+    if (!farmId || sending || !history.some((message) => message.role === "user")) return;
+    setSending(true); setError("");
     try {
       const response = await fetch("/api/assistant/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ farmId, messages: next.slice(-16) }),
+        body: JSON.stringify({ farmId, messages: history.slice(-16) }),
       });
       const result = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(result.error || "تعذر الاتصال بالمساعد");
-      setMessages((current) => [...current, { role: "assistant", content: result.reply }]);
+      if (typeof result.reply !== "string" || !result.reply.trim()) throw new Error("وصل رد غير صالح من المساعد.");
+      setMessages((current) => [...current, { role: "assistant", content: result.reply.trim() }]);
     } catch (e) {
       setError(e instanceof Error ? e.message : "حدث خطأ غير متوقع");
     } finally { setSending(false); }
+  }
+
+  async function sendMessage(event?: React.FormEvent) {
+    event?.preventDefault();
+    const text = input.trim();
+    if (!text || sending || !farmId) return;
+    const next: ChatMessage[] = [...messages, { role: "user", content: text }];
+    setMessages(next); setInput("");
+    await requestAssistantReply(next);
+  }
+
+  async function retryLastMessage() {
+    if (sending || !messages.some((message) => message.role === "user")) return;
+    await requestAssistantReply(messages);
   }
 
   return <>
@@ -88,7 +100,7 @@ export default function AssistantChat() {
           {sending && <div className="farm-chat-row farm-chat-bot"><span className="farm-chat-mini-avatar"><Bot size={15}/></span><p className="farm-chat-typing"><LoaderCircle size={15}/> جاري التفكير...</p></div>}
           <div/>
         </div>
-        {error && <div className="farm-assistant-error">{error}</div>}
+        {error && <div className="farm-assistant-error" role="alert"><span>{error}</span><button type="button" onClick={retryLastMessage} disabled={sending || !ready} className="mr-2 rounded-lg border border-current px-2 py-1 text-xs font-bold disabled:opacity-50">إعادة المحاولة</button></div>}
         <form className="farm-assistant-compose" onSubmit={sendMessage}>
           <input value={input} onChange={(e) => setInput(e.target.value)} placeholder={ready ? "اكتب سؤالك عن المزرعة..." : "جارٍ التحقق من تسجيل الدخول..."} disabled={!ready || sending} maxLength={2000}/>
           <button type="submit" disabled={!ready || sending || !input.trim()} aria-label="إرسال الرسالة"><Send size={18}/></button>
