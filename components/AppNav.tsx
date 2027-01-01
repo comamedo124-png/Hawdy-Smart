@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { LayoutDashboard, Waves, Fish, Droplets, Cpu, Package, BarChart3, ClipboardList, Menu, X, ChevronLeft } from "lucide-react";
+import { LayoutDashboard, Waves, Fish, Droplets, Cpu, Package, BarChart3, ClipboardList, CircleDollarSign, Menu, X, ChevronLeft } from "lucide-react";
 import AssistantChat from "@/components/AssistantChat";
 
 const groups = [
@@ -18,7 +18,8 @@ const groups = [
     { href: "/resources", label: "المخزون والحسابات", icon: Package },
   ]},
   { title: "النتائج", links: [
-    { href: "/harvest", label: "الحصاد والمبيعات", icon: BarChart3 },
+    { href: "/harvest", label: "الحصاد الفعلي", icon: BarChart3 },
+    { href: "/sales", label: "المبيعات والإيرادات", icon: CircleDollarSign },
     { href: "/insights", label: "تحليل الأداء", icon: BarChart3 },
     { href: "/reports/cycles", label: "التقارير", icon: ClipboardList },
   ]},
