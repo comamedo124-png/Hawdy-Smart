@@ -35,7 +35,8 @@ export async function GET(request: NextRequest) {
       COALESCE((SELECT SUM(e.amount_egp) FROM expenses e WHERE e.cycle_id=c.id AND LOWER(e.category) NOT LIKE '%feed%' AND LOWER(e.category) NOT LIKE '%علف%' AND LOWER(e.category) NOT LIKE '%أعلاف%'),0) AS recorded_non_feed_expenses_egp,
       COALESCE((SELECT SUM(s.quantity_kg * s.unit_price_egp) FROM sales s WHERE s.cycle_id=c.id),0) AS realized_sales_revenue_egp,
       COALESCE((SELECT SUM(s.quantity_kg) FROM sales s WHERE s.cycle_id=c.id),0) AS sold_weight_kg,
-      COALESCE((SELECT SUM(h.harvested_weight_kg) FROM harvest_records h WHERE h.cycle_id=c.id),0) AS recorded_harvest_weight_kg,\n      COALESCE((SELECT SUM(h.rejected_weight_kg) FROM harvest_records h WHERE h.cycle_id=c.id),0) AS rejected_harvest_weight_kg,
+      COALESCE((SELECT SUM(h.harvested_weight_kg) FROM harvest_records h WHERE h.cycle_id=c.id),0) AS recorded_harvest_weight_kg,
+      COALESCE((SELECT SUM(h.rejected_weight_kg) FROM harvest_records h WHERE h.cycle_id=c.id),0) AS rejected_harvest_weight_kg,
       COALESCE((SELECT SUM(h.harvested_fish_count) FROM harvest_records h WHERE h.cycle_id=c.id),0) AS recorded_harvest_fish_count,
       (SELECT g.average_weight_g FROM growth_samples g WHERE g.cycle_id=c.id ORDER BY g.sampled_at DESC LIMIT 1) AS latest_average_weight_g,
       (SELECT g.sampled_at FROM growth_samples g WHERE g.cycle_id=c.id ORDER BY g.sampled_at DESC LIMIT 1) AS latest_sampled_at,
@@ -71,7 +72,10 @@ export async function GET(request: NextRequest) {
   const feedCost = Number(row.feed_cost_egp || 0);
   const otherRecordedExpenses = Number(row.recorded_non_feed_expenses_egp || 0);
   const realizedSalesRevenue = Number(row.realized_sales_revenue_egp || 0);
-  const soldWeightKg = Number(row.sold_weight_kg || 0);\n  const rejectedHarvestWeightKg = Number(row.rejected_harvest_weight_kg || 0);\n  const netHarvestedWeightKg = Math.max(0, recordedHarvestWeightKg - rejectedHarvestWeightKg);\n  const unsoldHarvestWeightKg = Math.max(0, netHarvestedWeightKg - soldWeightKg);
+  const soldWeightKg = Number(row.sold_weight_kg || 0);
+  const rejectedHarvestWeightKg = Number(row.rejected_harvest_weight_kg || 0);
+  const netHarvestedWeightKg = Math.max(0, recordedHarvestWeightKg - rejectedHarvestWeightKg);
+  const unsoldHarvestWeightKg = Math.max(0, netHarvestedWeightKg - soldWeightKg);
   const totalRecordedCosts = feedCost + otherRecordedExpenses;
   const realizedProfit = realizedSalesRevenue - totalRecordedCosts;
   const rationKgPerDay = currentBiomassKg !== null && feedRatePercent !== null
@@ -86,10 +90,12 @@ export async function GET(request: NextRequest) {
       population: { initialCount, recordedMortality: dead, recordedHarvestFishCount: harvestedFishCount, estimatedSurvivors: survivingCount },
       growth: { initialAverageWeightG: initialWeightG, latestAverageWeightG: latestWeightG, latestSampledAt: row.latest_sampled_at, sampleSize: row.latest_sample_size == null ? null : Number(row.latest_sample_size), previousAverageWeightG: previousWeightG, averageDailyGainG, estimatedDaysToTarget: daysToTarget, expectedHarvestDateFromGrowthTrend: expectedHarvestDate, initialBiomassKg, estimatedCurrentBiomassKg: currentBiomassKg, estimatedBiomassGainKg: biomassGainKg },
       feeding: { totalFeedKg: feedKg, feedCostEgp: feedCost, apparentFcr: fcr, feedRatePercent, suggestedDailyFeedKg: rationKgPerDay },
-      financials: { recordedNonFeedExpensesEgp: otherRecordedExpenses, recordedFeedCostEgp: feedCost, totalRecordedCostsEgp: totalRecordedCosts, realizedSalesRevenueEgp: realizedSalesRevenue, realizedProfitEgp: realizedProfit, enteredAdditionalCostsEgp: otherCostsEgp, soldWeightKg, recordedHarvestWeightKg, rejectedHarvestWeightKg, netHarvestedWeightKg, unsoldHarvestWeightKg },\n      harvest: { grossHarvestedWeightKg: recordedHarvestWeightKg, rejectedWeightKg: rejectedHarvestWeightKg, netSaleableWeightKg: netHarvestedWeightKg, soldWeightKg, remainingSaleableWeightKg: unsoldHarvestWeightKg }, 
+      financials: { recordedNonFeedExpensesEgp: otherRecordedExpenses, recordedFeedCostEgp: feedCost, totalRecordedCostsEgp: totalRecordedCosts, realizedSalesRevenueEgp: realizedSalesRevenue, realizedProfitEgp: realizedProfit, enteredAdditionalCostsEgp: otherCostsEgp, soldWeightKg, recordedHarvestWeightKg, rejectedHarvestWeightKg, netHarvestedWeightKg, unsoldHarvestWeightKg },
+      harvest: { grossHarvestedWeightKg: recordedHarvestWeightKg, rejectedWeightKg: rejectedHarvestWeightKg, netSaleableWeightKg: netHarvestedWeightKg, soldWeightKg, remainingSaleableWeightKg: unsoldHarvestWeightKg }, 
       forecast: { targetAverageWeightG: targetWeightG, estimatedHarvestBiomassKg: harvestBiomassKg, salePricePerKgEgp: salePricePerKg, expectedRevenueEgp: expectedRevenue, otherCostsEgp, estimatedMarginAfterEnteredCostsEgp: estimatedMarginAfterEnteredCosts, excludedCostNote: "الهامش التقديري يخص العلف والمصروفات المسجلة غير المصنفة كعلف والتكاليف الإضافية التي أدخلتها فقط؛ لا يشمل أي مصروفات أخرى غير مسجلة." },
       caveats: [
-        "العدد المتبقي تقديري = عدد الزريعة المسجل ناقص النفوق والحصاد المسجلين؛ لا يشمل أي فرز أو نقل أو فقد غير مسجل.",\n        "المبيعات لا تتجاوز الوزن الصافي المسجل للحصاد بعد خصم وزن المستبعد. الربح المسجل هنا نتيجة تشغيلية نقدية = الإيرادات المسجلة ناقص كل تكاليف العلف والمصروفات المسجلة، ولا يوزع تكلفة المخزون غير المباع على المبيعات."
+        "العدد المتبقي تقديري = عدد الزريعة المسجل ناقص النفوق والحصاد المسجلين؛ لا يشمل أي فرز أو نقل أو فقد غير مسجل.",
+        "المبيعات لا تتجاوز الوزن الصافي المسجل للحصاد بعد خصم وزن المستبعد. الربح المسجل هنا نتيجة تشغيلية نقدية = الإيرادات المسجلة ناقص كل تكاليف العلف والمصروفات المسجلة، ولا يوزع تكلفة المخزون غير المباع على المبيعات.",
         "الكتلة الحيوية الحالية تقديرية باستخدام أحدث متوسط وزن وعدد الباقي التقديري.",
         "معامل التحويل الظاهري = إجمالي العلف المسجل ÷ (الكتلة الحيوية الحالية + وزن الحصاد المسجل - الكتلة الابتدائية)؛ لا يصح عند غياب عينة وزن أو عندما تكون الزيادة صفرًا أو سالبة، ولا يصحح وزن الأسماك النافقة لعدم توفر وزنها.",
         "معدل النمو اليومي وتاريخ بلوغ وزن الهدف يعتمدان على عينتين مسجلتين على الأقل، وهما تقدير خطي لا يضمن موعد الحصاد الفعلي.",
