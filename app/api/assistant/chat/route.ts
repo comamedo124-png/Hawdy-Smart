@@ -26,7 +26,7 @@ export async function POST(request: NextRequest) {
   const baseUrl = process.env.AI_BASE_URL?.trim() ||
     (provider === "gemini" ? "https://generativelanguage.googleapis.com/v1beta/openai" : "");
   const model = process.env.AI_MODEL?.trim() ||
-    (provider === "gemini" ? "gemini-2.5-flash" : "llama3.2:3b");
+    (provider === "gemini" ? "gemini-3.5-flash-lite" : "llama3.2:3b");
   const apiKey = process.env.AI_API_KEY?.trim();
 
   if (!baseUrl || (provider === "gemini" && !apiKey)) {
