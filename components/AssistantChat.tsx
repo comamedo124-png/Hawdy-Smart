@@ -134,7 +134,7 @@ export default function AssistantChat() {
   }
 
   function field(name: string, value: string) {
-    setDraft(old => ({...old,[name]:value})); setPreview(false); setOperationStatus("");
+    setDraft(old => ({...old,[name]:value})); setPreview(false); setOperationStatus(""); if (name === "cycleId") setAnalytics(null);
   }
 
   async function saveOperation() {
@@ -232,7 +232,7 @@ export default function AssistantChat() {
                 <div className="rounded-lg bg-slate-50 p-2">FCR الظاهري: <b>{analytics.feeding.apparentFcr == null ? "يلزم عينة نمو" : Number(analytics.feeding.apparentFcr).toFixed(2)}</b></div>
                 <div className="rounded-lg bg-slate-50 p-2">العلف اليومي الحسابي: <b>{analytics.feeding.suggestedDailyFeedKg == null ? "أدخل نسبة العلف" : Number(analytics.feeding.suggestedDailyFeedKg).toFixed(2)+" كجم"}</b></div>
                 <div className="rounded-lg bg-slate-50 p-2">إنتاج الحصاد المتوقع: <b>{analytics.forecast.estimatedHarvestBiomassKg == null ? "أدخل وزن الهدف" : Number(analytics.forecast.estimatedHarvestBiomassKg).toFixed(2)+" كجم"}</b></div>
-                <div className="rounded-lg bg-slate-50 p-2">الإيراد المتوقع: <b>{analytics.forecast.expectedRevenueEgp == null ? "أدخل سعر البيع" : Number(analytics.forecast.expectedRevenueEgp).toFixed(2)+" جنيه"}</b></div>
+                <div className="rounded-lg bg-slate-50 p-2">الإيراد المتوقع: <b>{analytics.forecast.expectedRevenueEgp == null ? "أدخل سعر البيع" : Number(analytics.forecast.expectedRevenueEgp).toFixed(2)+" جنيه"}</b></div>\n                <div className="rounded-lg bg-slate-50 p-2">متوسط النمو اليومي: <b>{analytics.growth.averageDailyGainG == null ? "يلزم عينتان" : Number(analytics.growth.averageDailyGainG).toFixed(2)+" جم/يوم"}</b></div>\n                <div className="rounded-lg bg-slate-50 p-2">موعد بلوغ الوزن المستهدف: <b>{analytics.growth.expectedHarvestDateFromGrowthTrend || "غير متاح"}</b></div>\n                <div className="rounded-lg bg-slate-50 p-2">مبيعات مسجلة: <b>{Number(analytics.financials.realizedSalesRevenueEgp || 0).toFixed(2)+" جنيه"}</b></div>\n                <div className="rounded-lg bg-slate-50 p-2">مصروفات أخرى مسجلة: <b>{Number(analytics.financials.recordedNonFeedExpensesEgp || 0).toFixed(2)+" جنيه"}</b></div>
                 <div className="rounded-lg bg-slate-50 p-2 col-span-2">الهامش بعد العلف والتكاليف المدخلة: <b>{analytics.forecast.estimatedMarginAfterEnteredCostsEgp == null ? "غير محسوب" : Number(analytics.forecast.estimatedMarginAfterEnteredCostsEgp).toFixed(2)+" جنيه"}</b></div>
                 <p className="col-span-2 text-[10px] leading-5 text-amber-800">{analytics.caveats.join(" ")}</p>
               </div>}
