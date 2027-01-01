@@ -5,7 +5,7 @@
 - Next.js 16, React 19 and TypeScript application with Arabic RTL pages.
 - Existing routes call a shared tagged-template SQL client from `lib/db.ts`.
 - Existing database access defaults to Neon through `DATABASE_URL`.
-- Assistant chat is a read-only analysis flow today. It reads farm, pond, water, feed and mortality context, then calls an OpenAI-compatible endpoint selected by `AI_BASE_URL`.
+- Assistant chat is a read-only flow with Gemini as the planned cloud learning/help provider and Ollama as a future local alternative. The server uses `AI_PROVIDER`, `AI_BASE_URL`, `AI_MODEL` and (for Gemini) the secret `AI_API_KEY`. The Gemini-compatible endpoint is `https://generativelanguage.googleapis.com/v1beta/openai`.
 - The UI has an early offline cache and pending water-measurement queue. The operations screen now warns when water readings remain queued, and it avoids re-queuing a record after the server has already accepted it but a later refresh fails. It is not a complete offline-first application.
 - The assistant chat now offers retry after a failed response while keeping the user's existing message in the conversation. Assistant requests remain read-only.
 - The quality workflow no longer configures npm caching because the repository currently has no `package-lock.json`; dependency installation and the subsequent checks must still complete successfully before the build is considered verified.
@@ -66,3 +66,13 @@ Do not publish an APK as fully standalone until login, API access, offline queue
 - No secrets committed to Git.
 - Local backups should be encrypted and restore-tested.
 - Keep Neon intact until migration acceptance and rollback verification.
+
+## Hybrid assistant and farm-data consent
+
+- Gemini is the default provider for general learning, explanations and aquaculture advice. Store the Gemini key only as an encrypted server-side environment variable (for example in Vercel); never expose it through a `NEXT_PUBLIC_*` variable or commit it to Git.
+- Farm data is **not queried or sent** for ordinary chat messages. The chat UI requires a separate, unchecked consent box for each message that needs farm-specific analysis.
+- When consent is absent, the API sends only the latest user message to the model, not earlier chat history. This prevents a previous assistant answer containing farm readings from being forwarded again by accident.
+- When consent is present, the API reads the authorized farm's limited recent context (ponds, up to 20 recent water readings, feed logs and mortality logs) and sends it with the conversation. The consent is per request, not a permanent setting.
+- The assistant remains read-only. Model-generated instructions cannot write to farm records.
+- Future local mode: set `AI_PROVIDER=ollama`, `AI_BASE_URL=http://127.0.0.1:11434/v1`, and `AI_MODEL` to a model installed on the farm server. No cloud API key is needed in Ollama mode.
+- The cloud Gemini mode requires outbound internet access. The farm database remains in its configured database and is not migrated by this integration.
