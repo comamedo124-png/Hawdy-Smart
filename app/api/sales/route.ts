@@ -60,9 +60,9 @@ export async function POST(request: NextRequest) {
       SELECT COALESCE(SUM(s.quantity_kg),0) AS sold_kg
       FROM sales s WHERE s.cycle_id=(SELECT id FROM locked_cycle)
     )
-    INSERT INTO sales (farm_id, cycle_id, sale_date, buyer_name, quantity_kg, unit_price_egp, total_amount_egp, notes)
+    INSERT INTO sales (farm_id, cycle_id, sale_date, buyer_name, quantity_kg, unit_price_egp, notes)
     SELECT ${farmId}, c.id, COALESCE(${saleDate}::date,CURRENT_DATE), ${buyerName},
-      ${quantityKg}, ${unitPriceEgp}, ${quantityKg * unitPriceEgp}, ${notes}
+      ${quantityKg}, ${unitPriceEgp}, ${notes}
     FROM locked_cycle c, capacity, sold
     WHERE ${quantityKg} <= GREATEST(0,capacity.net_harvested_kg-sold.sold_kg)
     RETURNING id, cycle_id, sale_date, buyer_name, quantity_kg, unit_price_egp, total_amount_egp, notes
