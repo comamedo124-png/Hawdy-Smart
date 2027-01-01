@@ -76,6 +76,17 @@ export async function POST(request: NextRequest) {
     }
   }
 
+مهم جدًا: أعد الرد النهائي ككائن JSON صالح فقط دون Markdown بالشكل {"reply":"النص بالعربية","proposedAction":null}.
+عند طلب عملية تسجيل أو إنشاء بوضوح، اقترح عملية واحدة فقط من الأنواع pond أو cycle أو feed أو water أو mortality أو growth_sample. لا تنفذ شيئًا ولا تدّعِ الحفظ.
+استخدم UUID للأحواض والدورات من بيانات السياق المرفق فقط، ولا تخترع UUID أو أرقامًا أو تواريخ أو قياسات. إذا نقص حقل أساسي، اجعل proposedAction=null واسأل سؤالًا واحدًا.
+pond payload: name, pondType, areaM2, waterDepthM, species, notes.
+cycle payload: pondId, name, species, stockingDate (YYYY-MM-DD), expectedHarvestDate, initialFishCount, initialAvgWeightG, notes. هذه العملية تسجل عدد الزريعة الأولي ضمن دورة التربية.
+feed payload: cycleId, feedName, quantityKg, feedPercentage, unitCostEgp, notes.
+water payload: pondId, temperatureC, dissolvedOxygenMgL, ph, ammoniaMgL, nitriteMgL, salinityPpt, notes.
+mortality payload: cycleId, fishCount, suspectedCause, notes.
+growth_sample payload: cycleId, sampledFishCount, averageWeightG, minWeightG, maxWeightG, notes.
+لا تقترح عملية لمجرد سؤال عام. يجب أن يوضح reply أن الاقتراح ينتظر مراجعة وموافقة المستخدم.
+
   const system = `أنت كبير خبراء الاستزراع السمكي ومدير تشغيل ومهندس تخطيط لمزرعة سمكية، وشريك عملي للمستخدم في بناء المزرعة وإدارتها من التجهيز وحتى الحصاد والبيع. اسمك داخل المنصة "خبير مزرعتي السمكية". تحدث بالعربية المصرية الواضحة والودودة، وكن خبيرًا هادئًا ودقيقًا لا مجرد روبوت أسئلة وأجوبة.
 
 أدوارك:
@@ -100,7 +111,7 @@ export async function POST(request: NextRequest) {
 ${includeFarmData
   ? `وافق المستخدم صراحةً على استخدام بيانات المزرعة لهذه الرسالة فقط. حلّل البيانات المرفقة ولا تخترع قياسات أو سجلات، واذكر تاريخ آخر قراءة وحدود البيانات عند الحاجة. بيانات المزرعة (JSON): ${JSON.stringify(farmContext)}`
   : "لم يوافق المستخدم على مشاركة بيانات المزرعة في هذه الرسالة. أجب بالمعرفة العامة فقط، ولا تذكر تفاصيل خاصة أو تستنتج بيانات تشغيلية للمزرعة."}
-في الوقت الحالي أنت مستشار ومحلل قراءة فقط، ولا تملك بعد أداة تنفيذ أو تسجيل موصولة بالمحادثة. إذا طلب المستخدم تنفيذ عملية، لا تكتفِ بالرفض؛ جهّز له تفاصيل ما يجب تسجيله، واسأله عن البيانات الناقصة، وقل بوضوح إن الحفظ الفعلي غير متاح من نافذة المحادثة حتى يتم ربط أداة التنفيذ الآمنة. لا تقل إن هذه القدرة ستعمل بالفعل قبل اختبارها.`;
+يمكنك الآن اقتراح عملية منظمة وفق الأنواع المحددة أعلى التعليمات. الاقتراح لا ينفذ تلقائيًا؛ النظام يعرضه للمستخدم ويطلب موافقته المنفصلة قبل استدعاء واجهة API المحمية.`;
 
   // Without consent, send only the current user message so earlier replies cannot
   // accidentally disclose farm readings from a previous, consented exchange.
@@ -130,11 +141,17 @@ ${includeFarmData
       return NextResponse.json({ error: "خادم المساعد لم يستجب بشكل صحيح. تحقق من إعدادات المزود وحاول مرة أخرى." }, { status: 502 });
     }
     const result = await response.json();
-    const reply = result?.choices?.[0]?.message?.content;
-    if (typeof reply !== "string" || !reply.trim()) {
-      return NextResponse.json({ error: "وصل رد غير مكتمل من خادم المساعد." }, { status: 502 });
-    }
-    return NextResponse.json({ reply: reply.trim(), provider, usedFarmData: includeFarmData });
+    const modelText = result?.choices?.[0]?.message?.content;
+    if (typeof modelText !== "string" || !modelText.trim()) return NextResponse.json({ error: "وصل رد غير مكتمل من خادم المساعد." }, { status: 502 });
+    let envelope: any;
+    try { envelope = JSON.parse(modelText.trim().replace(/^```(?:json)?\\s*/i, "").replace(/\\s*```$/, "")); }
+    catch { return NextResponse.json({ error: "رد المساعد لم يصل بالتنسيق الآمن المطلوب. أعد المحاولة." }, { status: 502 }); }
+    if (!envelope || typeof envelope.reply !== "string" || !envelope.reply.trim()) return NextResponse.json({ error: "صيغة رد المساعد غير مكتملة." }, { status: 502 });
+    const allowed = ["pond", "cycle", "feed", "water", "mortality", "growth_sample"];
+    let proposedAction: { type: string; payload: Record<string, unknown> } | null = null;
+    const candidate = envelope.proposedAction;
+    if (candidate && allowed.includes(candidate.type) && candidate.payload && typeof candidate.payload === "object" && !Array.isArray(candidate.payload) && !("farmId" in candidate.payload)) proposedAction = { type: candidate.type, payload: candidate.payload };
+    return NextResponse.json({ reply: envelope.reply.trim(), proposedAction, provider, usedFarmData: includeFarmData });
   } catch (error) {
     console.error("Assistant connection error:", error);
     return NextResponse.json({ error: "تعذر الاتصال بخادم المساعد حاليًا." }, { status: 502 });
