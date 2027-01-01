@@ -89,6 +89,10 @@ export default function OperationsPage(){
   <div className="mx-auto max-w-6xl space-y-5 px-4 py-6">
    {error&&<div className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{error}</div>}
    {notice&&<div className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</div>}
+   {pendingWater.length>0&&<div role="status" aria-live="polite" className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+    <span>لديك {pendingWater.length} قراءة مياه محفوظة على هذا الهاتف ولم تصل إلى قاعدة البيانات بعد.</span>
+    <span className="font-bold">{typeof navigator!=="undefined"&&navigator.onLine?"جارٍ انتظار المزامنة":"أنت دون اتصال"}</span>
+   </div>}
    <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border bg-white p-4">
     <div><h2 className="font-black">سجلات المزرعة</h2><p className="mt-1 text-xs text-slate-500">سجّل قراءة كل حوض على حدة بنفس جهاز القياس المتنقل؛ لا يلزم ربط أي حساس بالنظام.</p></div>
     <div className="flex gap-2">{farms.length>1&&<select value={farmId} onChange={e=>setFarmId(e.target.value)} className="rounded-xl border px-3 py-2 text-sm">{farms.map(f=><option key={f.id} value={f.id}>{f.name}</option>)}</select>}
