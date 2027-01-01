@@ -32,7 +32,7 @@ export async function GET(request: NextRequest) {
       COALESCE((SELECT SUM(m.fish_count) FROM mortality_logs m WHERE m.cycle_id=c.id),0) AS mortality_count,
       COALESCE((SELECT SUM(f.quantity_kg) FROM feed_logs f WHERE f.cycle_id=c.id),0) AS total_feed_kg,
       COALESCE((SELECT SUM(f.quantity_kg * COALESCE(f.unit_cost_egp,0)) FROM feed_logs f WHERE f.cycle_id=c.id),0) AS feed_cost_egp,
-      COALESCE((SELECT SUM(e.amount_egp) FROM expenses e WHERE e.cycle_id=c.id AND LOWER(e.category) NOT IN ('feed','علف','أعلاف')),0) AS recorded_non_feed_expenses_egp,
+      COALESCE((SELECT SUM(e.amount_egp) FROM expenses e WHERE e.cycle_id=c.id AND LOWER(e.category) NOT LIKE '%feed%' AND LOWER(e.category) NOT LIKE '%علف%' AND LOWER(e.category) NOT LIKE '%أعلاف%'),0) AS recorded_non_feed_expenses_egp,
       COALESCE((SELECT SUM(s.quantity_kg * s.unit_price_egp) FROM sales s WHERE s.cycle_id=c.id),0) AS realized_sales_revenue_egp,
       COALESCE((SELECT SUM(s.quantity_kg) FROM sales s WHERE s.cycle_id=c.id),0) AS sold_weight_kg,
       COALESCE((SELECT SUM(h.harvested_weight_kg) FROM harvest_records h WHERE h.cycle_id=c.id),0) AS recorded_harvest_weight_kg,
