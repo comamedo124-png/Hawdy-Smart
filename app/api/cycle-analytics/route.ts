@@ -72,6 +72,8 @@ export async function GET(request: NextRequest) {
   const otherRecordedExpenses = Number(row.recorded_non_feed_expenses_egp || 0);
   const realizedSalesRevenue = Number(row.realized_sales_revenue_egp || 0);
   const soldWeightKg = Number(row.sold_weight_kg || 0);
+  const totalRecordedCosts = feedCost + otherRecordedExpenses;
+  const realizedProfit = realizedSalesRevenue - totalRecordedCosts;
   const rationKgPerDay = currentBiomassKg !== null && feedRatePercent !== null
     ? currentBiomassKg * feedRatePercent / 100 : null;
   const harvestBiomassKg = targetWeightG === null ? null : survivingCount * targetWeightG / 1000;
@@ -84,7 +86,7 @@ export async function GET(request: NextRequest) {
       population: { initialCount, recordedMortality: dead, recordedHarvestFishCount: harvestedFishCount, estimatedSurvivors: survivingCount },
       growth: { initialAverageWeightG: initialWeightG, latestAverageWeightG: latestWeightG, latestSampledAt: row.latest_sampled_at, sampleSize: row.latest_sample_size == null ? null : Number(row.latest_sample_size), previousAverageWeightG: previousWeightG, averageDailyGainG, estimatedDaysToTarget: daysToTarget, expectedHarvestDateFromGrowthTrend: expectedHarvestDate, initialBiomassKg, estimatedCurrentBiomassKg: currentBiomassKg, estimatedBiomassGainKg: biomassGainKg },
       feeding: { totalFeedKg: feedKg, feedCostEgp: feedCost, apparentFcr: fcr, feedRatePercent, suggestedDailyFeedKg: rationKgPerDay },
-      financials: { recordedNonFeedExpensesEgp: otherRecordedExpenses, enteredAdditionalCostsEgp: otherCostsEgp, realizedSalesRevenueEgp: realizedSalesRevenue, soldWeightKg, recordedHarvestWeightKg },
+      financials: { recordedNonFeedExpensesEgp: otherRecordedExpenses, recordedFeedCostEgp: feedCost, totalRecordedCostsEgp: totalRecordedCosts, realizedSalesRevenueEgp: realizedSalesRevenue, realizedProfitEgp: realizedProfit, enteredAdditionalCostsEgp: otherCostsEgp, soldWeightKg, recordedHarvestWeightKg },
       forecast: { targetAverageWeightG: targetWeightG, estimatedHarvestBiomassKg: harvestBiomassKg, salePricePerKgEgp: salePricePerKg, expectedRevenueEgp: expectedRevenue, otherCostsEgp, estimatedMarginAfterEnteredCostsEgp: estimatedMarginAfterEnteredCosts, excludedCostNote: "الهامش التقديري يخص العلف والمصروفات المسجلة غير المصنفة كعلف والتكاليف الإضافية التي أدخلتها فقط؛ لا يشمل أي مصروفات أخرى غير مسجلة." },
       caveats: [
         "العدد المتبقي تقديري = عدد الزريعة المسجل ناقص النفوق والحصاد المسجلين؛ لا يشمل أي فرز أو نقل أو فقد غير مسجل.",
