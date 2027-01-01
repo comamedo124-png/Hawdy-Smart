@@ -67,8 +67,9 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ error: "المزرعة غير موجودة أو لا تملك صلاحية الوصول إليها" }, { status: 404 });
       }
       const activeCycles = await sql`SELECT c.id, c.name, c.species, c.pond_id, p.name AS pond_name, c.status FROM production_cycles c JOIN ponds p ON p.id=c.pond_id WHERE p.farm_id=${farmId} AND c.status='active' ORDER BY c.stocking_date DESC LIMIT 50`;
+      const recentGrowthSamples = await sql`SELECT g.sampled_at, c.name AS cycle_name, p.name AS pond_name, g.sampled_fish_count, g.average_weight_g, g.min_weight_g, g.max_weight_g FROM growth_samples g JOIN production_cycles c ON c.id=g.cycle_id JOIN ponds p ON p.id=c.pond_id WHERE p.farm_id=${farmId} ORDER BY g.sampled_at DESC LIMIT 20`;
       farmContext = {
-        farm: farmRows[0], ponds, activeCycles, recentWaterMeasurements: water,
+        farm: farmRows[0], ponds, activeCycles, recentGrowthSamples, recentWaterMeasurements: water,
         recentFeedLogs: feed, recentMortalityLogs: mortality
       };
     } catch (error) {
